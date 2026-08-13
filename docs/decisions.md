@@ -1,0 +1,218 @@
+# Decisions
+
+Every judgment call made where the contract is silent, with the reasoning.
+The contract itself is never re-litigated here — where it speaks, it wins.
+
+Status key: **[agreed]** decided with the reviewer, **[proposed]** my call,
+open to reversal.
+
+---
+
+## Architecture
+
+### A1. The diff parser runs in the request path, not in the worker [agreed]
+Check #5 of the POST order requires a 422 when the diff is not parseable as a
+unified diff. That answer must be in the HTTP response, so parsing is
+synchronous work during POST. The worker therefore applies rules; it does not
+parse. Consequence: `usage.inputBytes`, `usage.chunks` and `usage.cacheHit` are
+all known before the 202 is written, and a job record is complete from birth.
+
+### A2. `usage` is present and correct from `queued` onward [agreed]
+The GET response omits `findings` until `done` but says nothing about omitting
+`usage`. Given A1 all three fields are already known, so they are reported
+truthfully at every status rather than zero-filled.
+
+### A3. Purity boundary [proposed]
+`diff/`, `rules/`, `findings/` never import HTTP, jobs, clock or I/O.
+`providers/` depends on those; `jobs/` on `providers/`; `http/` on `jobs/`.
+This is what makes the mock provider trivially deterministic — it has no access
+to a clock or a random source to be non-deterministic with.
+
+---
+
+## HTTP contract
+
+### H1. Rate limiting is an `onRequest` hook registered after auth [agreed]
+Reviewer amendment. Fastify parses the body at the `parsing` lifecycle stage,
+which sits between `onRequest` and `preHandler`. A `preHandler` limiter would
+let an oversized or malformed body answer 413/400 before the limiter ran,
+inverting the contract's check order (rate limit is step 2, ahead of payload
+size and JSON parse). Asserted by
+`tests/http/checkOrder.test.ts` → "rate limits before it measures the payload".
+
+### H2. A token is consumed as soon as auth passes [proposed]
+Follows from the check order: the limiter is step 2 and runs before we know
+whether the body is valid. A flood of oversized or malformed bodies is
+therefore still rate limited, which is the useful behaviour.
+
+### H3. Payload size is measured on raw bytes, in our own parser [proposed]
+Fastify's `bodyLimit` produces its own error shape and its own boundary
+semantics. We register a single content-type parser that measures
+`Buffer.length` first and rejects `> maxPayloadBytes`; Fastify's own limit is
+set to `maxPayloadBytes + 1` purely as a memory guard for absurd uploads. Both
+paths surface the same `payload_too_large` envelope. A body of exactly
+1048576 bytes passes, because the contract says `>`.
+
+### H4. Non-JSON content types fail as `invalid_json`, not 415 [proposed]
+415 is not in the contract's error vocabulary, and every non-2xx must carry an
+allowed code. A single `'*'` content-type parser means a `text/plain` or
+missing content type takes the same path and fails as unparseable JSON. An
+empty body is also `invalid_json`.
+
+### H5. Unusable option values fall back to defaults [agreed]
+No error code fits a bad `options.provider` or `options.maxFindings`, and the
+contract says unknown body fields are ignored. So an unrecognised provider
+becomes `mock`, and a `maxFindings` that is not a non-negative integer becomes
+100. `maxFindings: 0` is honoured literally: emit nothing, `usage` still
+reflects the full scan.
+
+### H6. The 202 body always says `"status": "queued"` [agreed]
+Including on an idempotent replay of a job that is already running or done. The
+202 body is treated as a fixed documented shape, not a live status read; real
+status comes from `GET /v1/reviews/{jobId}`.
+
+### H7. SSE for an unknown job is a plain JSON 404 [agreed]
+The contract states 401 is never an event-stream; the same principle applies to
+404. The stream begins only once the job is known to exist.
+
+### H8. Auth [proposed]
+`AUTH_TOKEN` env var, comma-separated for multiple tokens, compared in constant
+time over SHA-256 digests so length is not leaked and unequal lengths do not
+throw. Bearer scheme matched case-insensitively. **Missing `AUTH_TOKEN` is a
+startup failure** — booting with a guessable default would be worse than not
+booting. (Contrast with `LLM_API_KEY`, where the contract explicitly requires
+the opposite.)
+
+### H9. Rate-limit buckets are scoped per bearer token [proposed]
+Equivalent to a global bucket while there is one shared token. Per-IP was
+rejected: behind Fly's proxy client IPs are unreliable, and one client's burst
+would deny another's.
+
+### H10. Jobs are retained for the process lifetime [proposed]
+No TTL, no LRU, so a jobId never flips from 200 back to 404. In-memory only, so
+the growth is bounded by uptime; noted as a known limit in SUBMISSION.md.
+
+---
+
+## SSE
+
+### S1. A `status` event is logged for every state entered, including `queued` [agreed]
+Initially I proposed the opposite ("creation is not a transition", and the
+contract's only example event data is `{"status":"running"}`). Reversed by the
+reviewer: "on every status transition" permits extra events, and having the
+event sequence be identical for a computed job and a cache-hit job is worth
+more than literalism.
+
+### S2. A failed job's terminal event is `status`, never `done` [agreed]
+Data is `{"status":"failed","error":{code,message}}`, then close. `done` is
+defined as `{total, usage}` and signals successful completion; emitting it on
+failure would misreport. No new event name is invented — `failed` is a
+transition and `status` already covers transitions.
+
+### S3. A cache hit materializes the full event log at creation [agreed]
+Synthesized to be identical to the original job's log except
+`usage.cacheHit: true`: `status(queued)`, `status(running)`, one `finding` per
+finding in canonical order, then `done`. The stream handler cannot distinguish
+a cache-hit job from a computed one; it drains the same array. This is why the
+event log is a data structure rather than a live emitter — replay, cache hits
+and late subscribers all reduce to reading one array from index 0.
+
+### S4. No heartbeat / comment frames [proposed]
+Jobs finish well inside the 30 s budget, and comment lines would only risk
+confusing a strict raw-text reader. `X-Accel-Buffering: no` covers proxy
+buffering.
+
+---
+
+## Execution model
+
+### E1. The lifecycle loop yields to the event loop between chunks [agreed]
+Reviewer amendment. Mock analysis is synchronous CPU work, so a semaphore
+around it produces no real concurrency and `running` may never be observable —
+a job could go queued → running → done inside a single tick, making the
+"connect at submit vs. connect after completion" SSE test vacuous. The loop
+yields between chunks and at least once for single-chunk jobs, which makes the
+pool real and both SSE paths distinguishable.
+
+### E2. Duplicate in-flight diffs both run [proposed]
+The cache is populated on `done`, so two byte-identical submissions arriving
+together both do the work. In-flight coalescing was considered and rejected: it
+would make `cacheHit` depend on arrival timing, and the contract describes a
+result cache. Failed jobs are never cached.
+
+### E3. Idempotency keys are global, not per-token [proposed]
+The contract gives the store shape as a flat `key -> { bodyHash, jobId }`.
+Harmless while auth is a single shared token; worth revisiting if the service
+ever became multi-tenant.
+
+---
+
+## Parser and rules
+*(recorded in full when implemented in M2/M3; the interpretations below were
+agreed during planning)*
+
+- **P1** A file section starts at a `diff --git ` line, or at a `--- ` line when
+  not inside a hunk. Bytes before the first section attach to the first chunk.
+- **P2** `usage.chunks` partitions the raw input, counting all file sections
+  including skipped ones (deleted files, hunkless sections). Minimum 1 for any
+  diff that passes validation. Findings are unaffected either way.
+- **P3** A `+++ b/path\t<timestamp>` header (POSIX diff, not git) is truncated at
+  the first tab.
+- **P4** CRLF: split on `\n` and do **not** strip a trailing `\r`, because
+  `evidence` must preserve whitespace exactly. The one place "verbatim" and
+  "tidy" conflict; verbatim wins.
+- **R1** MOCK-003 scans `ParsedLine.text` — the diff's own leading `+` marker is
+  stripped *before* the concatenation scan. Otherwise every added line starting
+  with a string literal would appear to have a `+` immediately to its left.
+- **R2** MOCK-003 skips whitespace when looking for the adjacent `+`; literal
+  adjacency would miss `"select * from t" + name`, the canonical case.
+- **R3** MOCK-003 matches keywords as whole words, case-insensitively — required
+  by the contract, which also requires the false-positive risk be noted in
+  SUBMISSION.md. `${...}` interpolation is not concatenation; a `+` is required.
+- **R4** MOCK-004 reports nothing when the catch block's closing `}` is not
+  visible in the reconstructed hunk window. Never invent a finding from data we
+  cannot see.
+- **R5** MOCK-004 counts `catch { }` without a binding (ES2019 optional catch
+  binding). The contract says "empty catch block", not "empty `catch (e)`".
+- **R6** MOCK-008 matches `TODO`/`FIXME` as plain substrings, no word boundary,
+  as literally specified. `TODOS` therefore matches.
+
+---
+
+## Providers
+
+### V1. Zero trust in LLM output [agreed]
+Model output is validated exactly like client input. Every returned finding must
+pass: `severity` in the enum, `category` in the enum, `path` present in the
+parsed diff, `line` an added line of that file, `evidence` equal to the added
+line at that path/line. Failures are **dropped, not repaired**. `id` is
+recomputed server-side as `${ruleId}:${path}:${line}` and never taken from the
+model. Survivors go through the same sort → dedupe → `maxFindings` pipeline as
+mock. This is also the injection defense: a diff that talks the model into
+inventing a finding for a file outside the diff produces nothing.
+
+### V2. LLM ruleIds are namespaced `LLM-<SLUG>` and validated [proposed]
+Keeps `id` well-formed and sortable under the same ordering rule.
+
+### V3. Every LLM failure mode maps to a failed job with code `internal` [proposed]
+Unreachable, unauthorized, timeout, and unparseable-after-retries all end the
+same way. `internal` is the only allowed code that fits; the message carries the
+detail. A missing `LLM_API_KEY` is a failed job, never a startup crash, exactly
+as the contract requires.
+
+---
+
+## Deployment
+
+### D1. `min_machines_running = 1`, auto-stop disabled [agreed]
+Reviewer amendment. A cold start on the first probe would blow the 30 s latency
+budget for a ≤64 KiB diff.
+
+### D2. Node 22 in Docker, developed on Node 26 [proposed]
+`engines` is pinned and no version-specific API is used. Flagged so a
+local-only pass cannot hide a production failure.
+
+### D3. Source imports use explicit `.ts` specifiers [proposed]
+So `node src/server.ts` runs directly under Node's type stripping with no dev
+transpiler, while `tsc` rewrites them to `.js` for the production build
+(`rewriteRelativeImportExtensions`).

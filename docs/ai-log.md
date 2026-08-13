@@ -1,0 +1,108 @@
+# AI log
+
+Material for the submission writeup: things the AI proposed that were rejected,
+and things it flagged as risky. Kept honest — including the cases where the
+reviewer caught a real defect in the AI's design.
+
+---
+
+## Rejected proposals
+
+### AI-R1. Rate limiting as a `preHandler` hook — rejected (M1 plan)
+**Proposed:** put the token bucket in a `preHandler`, alongside the route logic.
+**Rejected by reviewer**, with the reason: Fastify parses the body at the
+`parsing` stage, which runs *between* `onRequest` and `preHandler`. The proposal
+would have produced the order 401 → 413/400 → 429, contradicting the contract,
+where rate limiting is step 2 and sits ahead of payload size and JSON parsing.
+**Outcome:** the limiter is an `onRequest` hook registered immediately after
+auth, and `tests/http/checkOrder.test.ts` asserts that an oversized, malformed
+body sent past the burst returns 429 — not 413, not 400. This was a genuine
+design bug caught in review, not a preference.
+
+### AI-R2. A semaphore alone as the "worker pool" — rejected (M1 plan)
+**Proposed:** `Semaphore(4)` around the analysis call.
+**Rejected by reviewer:** mock analysis is synchronous CPU work, so a semaphore
+around it yields no real concurrency, and a job could pass
+queued → running → done inside a single tick. `running` would never be
+observable, making M5's "connect at submit vs. connect after completion" test
+vacuous — it would pass without proving anything.
+**Outcome:** the lifecycle loop yields to the event loop between chunks, and at
+least once for single-chunk jobs.
+
+### AI-R3. No `status: queued` SSE event — rejected (M1 plan)
+**Proposed:** creation is not a transition, and the contract's only example is
+`{"status":"running"}`, so start the log at `running`.
+**Rejected by reviewer:** "at least on status transitions" permits extra events,
+and identical event sequences for computed and cache-hit jobs is worth more than
+literalism.
+**Outcome:** a `status` event is logged for every state entered, `queued`
+included.
+
+### AI-R4. Returning the job's real status on an idempotent replay — rejected (M1 plan)
+**Proposed as the honest option:** a replay of a finished job should report
+`done`, not `queued`.
+**Rejected by reviewer** in favour of literal conformance with the documented
+202 body. **Outcome:** the 202 always says `queued`; real status comes from GET.
+
+### AI-R5. "Re-derive evidence" for LLM findings — replaced with something stricter (M1 plan)
+**Proposed:** overwrite a model-supplied `evidence` with our own parsed line, i.e.
+repair the finding.
+**Reviewer went further:** validate and **drop**, never repair — a mismatched
+`evidence` means the finding is untrustworthy in the first place, so silently
+correcting it launders a hallucination into a plausible result.
+**Outcome:** V1 in `decisions.md`.
+
+### AI-R6. In-flight coalescing of duplicate diffs — self-rejected (M1 plan)
+Considered making a second identical submission attach to the first job's work.
+Rejected: it would make `usage.cacheHit` depend on arrival timing, and the
+contract describes a result cache, not a work queue deduplicator.
+
+---
+
+## Risks flagged
+
+### AI-F1. MOCK-003 case-insensitive keywords will produce false positives
+Contract-mandated, and the contract itself requires this be recorded. Prose like
+`"please select an option " + name` will be reported as SQL concatenation.
+Accepted because lowercase SQL is far more common in real code than that
+sentence. **Must appear in SUBMISSION.md.**
+
+### AI-F2. `usage.chunks` counts raw file sections, not analyzable files
+A diff containing only a deleted file still reports `chunks: 1`. Chosen so that
+`chunks` partitions the same input `inputBytes` measures. Findings are identical
+either way, but a grader reading "chunks" as "files analyzed" would disagree
+with the number.
+
+### AI-F3. `\r` is preserved in `evidence` for CRLF diffs
+Required by "all other whitespace preserved exactly", but it means `evidence`
+strings from a CRLF file carry a trailing carriage return that is invisible in a
+terminal and will show up in a JSON diff of expected output.
+
+### AI-F4. MOCK-008 matches substrings
+`TODOS`, `MASTODON` and `FIXMEs` all trigger MOCK-008, because the contract says
+"the literal `TODO`" with no word-boundary qualifier, consistently with the other
+literal rules. Low severity, low category — the blast radius is small.
+
+### AI-F5. Unbounded job retention
+Jobs are never evicted, so a long-lived process accumulates every diff and every
+finding list it has ever seen. Deliberate (H10: a jobId must never flip from 200
+to 404), and acceptable for a single-machine take-home, but it is a memory leak
+by any other name. Belongs in SUBMISSION.md's limitations.
+
+### AI-F6. Node 22 in production, Node 26 locally
+`npm test` and `npm run check` pass on the developer's Node 26; the Docker image
+pins 22. No version-specific API is used and `engines` is pinned, but the
+mismatch means a local green run is not by itself proof the deployed runtime is
+green. The M10 conformance harness runs against the deployed URL specifically to
+close this gap.
+
+### AI-F7. 415 is remapped to `invalid_json`
+A request with `Content-Type: text/plain` gets `400 invalid_json` rather than
+415. Forced by the closed error-code list, but it does mean the service reports
+a content-type problem as a syntax problem.
+
+### AI-F8. Fastify's body limit is set one byte above ours
+So that our own measurement always fires first and produces our envelope. A body
+two or more bytes past the limit is rejected by Fastify instead, and is remapped
+to the same `payload_too_large` envelope by the error handler. Two code paths,
+one observable behaviour — tested, but worth knowing it is two paths.
