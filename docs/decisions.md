@@ -357,6 +357,33 @@ as the contract requires.
 
 ---
 
+## Conformance harness
+
+### C1. The harness paces itself against the published rate limit [proposed]
+It models the service's token bucket client-side, seeded from
+`/spec`'s `rateLimitPerMinute`, and waits rather than submitting into a drained
+bucket. Without it the harness trips the limiter it exists to verify and
+reports the service as broken. The rate-limit suite opts out explicitly, since
+tripping the limiter is its job.
+
+### C2. Preflight aborts before any assertion runs [agreed]
+`/health`, `/spec`, and an authenticated probe are checked first, each with its
+own message: unreachable host, 502/503/504 (starting or no healthy backend),
+non-JSON `/health` (not this service), a `specVersion` mismatch (a different
+version of the contract), and a rejected token. Exit code 2 distinguishes
+"could not evaluate" from exit 1, "evaluated and failed". Without it, one
+environment problem produces a wall of unrelated-looking assertion failures.
+
+### C3. Inconclusive is a third outcome, not a failure [agreed]
+A re-run inside the same minute starts with a bucket the preceding burst case
+drained, which makes the full-burst assertion meaningless rather than false.
+It is reported as inconclusive with the reason, and `--wait-for-refill` spends
+~60s to decide it.
+
+### C4. Fixtures are unique per run and per suite [proposed]
+The service caches by diff hash, correctly, so a reused fixture is a legitimate
+cache hit on the next run. Every diff carries a run id and a suite label.
+
 ## Deployment
 
 ### D1. `min_machines_running = 1`, auto-stop disabled [agreed]

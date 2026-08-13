@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "check": "tsc --noEmit && eslint ."
+    "check": "tsc --noEmit && eslint .",
+    "conformance": "node conformance/run.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.116.0",

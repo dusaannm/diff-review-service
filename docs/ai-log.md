@@ -183,6 +183,35 @@ job reported that instead of "exceeded its 40ms budget". Behaviour was correct
 rather than the cause. Caught by asserting on the message rather than on the
 status.
 
+### AI-R15. The conformance harness produced three false failures before it produced a true one (M10)
+Every failure in the harness's first runs was the harness's own fault, and each
+one looked exactly like a service defect:
+
+1. **It tripped the limiter it was testing.** The suite makes ~40 submissions in
+   a few hundred milliseconds against a documented limit of 30/minute, so
+   idempotency and rate-limit cases failed with `expected 202, got 429`. The
+   service was correct. Fixed by giving the client a model of the service's own
+   token bucket, seeded from the `rateLimitPerMinute` that `/spec` publishes,
+   with the rate-limit suite explicitly opting out. It self-corrects on an
+   unexpected 429 (reset to empty, wait the server's `Retry-After`), which is
+   also what makes the harness re-runnable inside the same minute.
+2. **It reused fixtures across runs.** `cacheHit: false` was asserted on a diff
+   the service had already reviewed in an earlier run — a correct cache
+   reported as a defect. Fixed with a per-run marker line; then the same bug
+   reappeared *within* one run, because two suites both derived from
+   `unique(CLEAN_DIFF)` and produced identical strings, so the second warmed
+   the first's entry. The marker now carries a suite label.
+3. **A mechanical rename produced a contract-shaped failure.** Renaming
+   `unique` to `uniqueDiff` missed one occurrence inside an object literal, so
+   `JSON.stringify({ diff: unique })` serialized a *function* — dropping the key
+   entirely — and the service correctly answered `422 invalid_diff`. The
+   failure message was indistinguishable from a genuine parser bug.
+
+The pattern is worth naming: a conformance harness's failures are only evidence
+about the service once the harness itself is known good, and all three of these
+were only diagnosable by reading what the harness actually sent rather than
+trusting the assertion text.
+
 ---
 
 ## Risks flagged
