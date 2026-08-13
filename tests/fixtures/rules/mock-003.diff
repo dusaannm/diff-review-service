@@ -1,0 +1,12 @@
+--- a/src/db.ts
++++ b/src/db.ts
+@@ -1,1 +1,9 @@
+ export function queries(name: string, id: number) {
++  const a = "SELECT * FROM users WHERE name = '" + name + "'";
++  const b = 'insert into logs values (' + id + ')';
++  const c = `update accounts set x = ` + id;
++  const d = "delete from sessions";
++  const e = "please select an option " + name;
++  const f = "SELECTED items" + suffix;
++  const g = query("select * from t");
++  const h = 'x' + "no keywords here";

@@ -77,6 +77,45 @@ it; context lines not advancing it; unbounded hunks; `newStart` ignored;
 `/dev/null` treated as analyzable; `\r` stripped from line text; the
 no-newline marker counted as a line; sections not tiling from 0 (after the fix).
 
+### AI-R8. Two of my own test expectations were wrong (M3)
+Worth recording because both were caught by running the tests, not by reading
+them.
+
+1. **MOCK-006**: I wrote a negative case asserting
+   `JSON.parse(JSON.stringify (x))` *matches*. It does not — the space breaks
+   the literal — and the expectation was simply wrong.
+2. **MOCK-005**: I asserted `if (a! == null)` must not match, filed under
+   "strict comparisons". It *should* match: `a!` is TypeScript's non-null
+   assertion followed by a **loose** `==`. The lookbehind exists to exclude a
+   `!` that is part of `!==`, not one that ends the previous token. The
+   implementation was right and my test was wrong; the test now asserts the
+   true positive with the reasoning written out.
+
+### AI-R9. Mutation testing found two unkillable lines — handled differently (M3)
+Carrying the M2 habit forward, one mutant per rule. Six died immediately. Two
+survived for the same underlying reason — the code was unreachable — and the
+two were resolved differently on purpose:
+
+- **MOCK-004, `if (depth > 1) significant += 1`** — deleted. A nested block that
+  opens must also close inside the window, and the closing-brace branch already
+  counts it; if it never closes the block is unclosed and reported as such.
+  Pure redundancy implementing nothing the contract states separately, so it
+  went, and a replacement mutant on the surviving branch dies.
+- **MOCK-003, the "outside any string" mask** — kept, with the reasoning in a
+  comment. Scanning outward from a literal's boundary, the first
+  non-whitespace character can only be inside another string if it is that
+  string's own quote, which is never `+`. So no test can kill it. But it
+  implements a clause the contract states explicitly, and a future lexer change
+  could make it reachable. Keeping provably-dead code is a real cost; deleting
+  a stated requirement is a bigger one.
+
+Two further "survivors" turned out to be broken mutants rather than test gaps:
+`String.replace` with a string pattern replaces the first occurrence, and the
+first occurrence of the regex was in the rule's own doc comment, so the mutation
+never touched the code. Re-targeting the code line killed both. Worth
+remembering — a mutation that silently no-ops reads exactly like a passing test
+suite that is asleep.
+
 ---
 
 ## Risks flagged
@@ -102,6 +141,18 @@ terminal and will show up in a JSON diff of expected output.
 `TODOS`, `MASTODON` and `FIXMEs` all trigger MOCK-008, because the contract says
 "the literal `TODO`" with no word-boundary qualifier, consistently with the other
 literal rules. Low severity, low category — the blast radius is small.
+
+### AI-F9. MOCK-005 flags `== nullish` and MOCK-002 flags `secretToken`
+Both follow from the regexes the contract specifies verbatim. MOCK-005 has no
+boundary after `null`, so any identifier beginning `null` is caught; MOCK-002
+matches a key name appearing inside a longer identifier. Implemented as
+written rather than tightened, and pinned by tests so the behaviour is a
+choice rather than an accident.
+
+### AI-F10. MOCK-004 matches a commented-out catch
+The rule finds `catch` textually, so `// } catch (e) {}` in a comment is
+reported. Consistent with every other rule (all of which match inside
+comments), but it is a false positive class worth naming.
 
 ### AI-F5. Unbounded job retention
 Jobs are never evicted, so a long-lived process accumulates every diff and every

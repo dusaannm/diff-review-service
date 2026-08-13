@@ -1,0 +1,42 @@
+[
+  {
+    "id": "MOCK-002:src/config.ts:2",
+    "ruleId": "MOCK-002",
+    "path": "src/config.ts",
+    "line": 2,
+    "severity": "critical",
+    "category": "security",
+    "title": "hardcoded credential",
+    "evidence": "  apiKey: 'AKIA1234567890ABCDEF',"
+  },
+  {
+    "id": "MOCK-002:src/config.ts:3",
+    "ruleId": "MOCK-002",
+    "path": "src/config.ts",
+    "line": 3,
+    "severity": "critical",
+    "category": "security",
+    "title": "hardcoded credential",
+    "evidence": "  api_key = \"0123456789abcdef01\","
+  },
+  {
+    "id": "MOCK-002:src/config.ts:5",
+    "ruleId": "MOCK-002",
+    "path": "src/config.ts",
+    "line": 5,
+    "severity": "critical",
+    "category": "security",
+    "title": "hardcoded credential",
+    "evidence": "  token: 'abcdefghijklmnop',"
+  },
+  {
+    "id": "MOCK-002:src/config.ts:8",
+    "ruleId": "MOCK-002",
+    "path": "src/config.ts",
+    "line": 8,
+    "severity": "critical",
+    "category": "security",
+    "title": "hardcoded credential",
+    "evidence": "  secretToken: 'abcdefghijklmnopq',"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "MOCK-008:src/markers.ts:2",
+    "ruleId": "MOCK-008",
+    "path": "src/markers.ts",
+    "line": 2,
+    "severity": "low",
+    "category": "style",
+    "title": "unresolved marker",
+    "evidence": "// TODO: wire this up"
+  },
+  {
+    "id": "MOCK-008:src/markers.ts:3",
+    "ruleId": "MOCK-008",
+    "path": "src/markers.ts",
+    "line": 3,
+    "severity": "low",
+    "category": "style",
+    "title": "unresolved marker",
+    "evidence": "// FIXME urgent"
+  },
+  {
+    "id": "MOCK-008:src/markers.ts:5",
+    "ruleId": "MOCK-008",
+    "path": "src/markers.ts",
+    "line": 5,
+    "severity": "low",
+    "category": "style",
+    "title": "unresolved marker",
+    "evidence": "const TODOS = ['a'];"
+  }
+]

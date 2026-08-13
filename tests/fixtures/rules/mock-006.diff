@@ -1,0 +1,8 @@
+--- a/src/clone.ts
++++ b/src/clone.ts
+@@ -1,1 +1,5 @@
+ export function clone(input: unknown) {
++  const copy = JSON.parse(JSON.stringify(input));
++  const spaced = JSON.parse( JSON.stringify(input));
++  const partial = JSON.stringify(input);
++  return copy;

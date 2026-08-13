@@ -1,0 +1,9 @@
+--- a/src/dynamic.ts
++++ b/src/dynamic.ts
+@@ -1,1 +1,6 @@
+ export function run(code: string) {
++  return eval(code);
++  const indirect = window.eval(code);
++  const scored = evaluation(code);
++  // eval( inside a comment still contains the literal
++  const spaced = eval (code);

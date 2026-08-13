@@ -1,0 +1,92 @@
+[
+  {
+    "id": "MOCK-008:src/a-first.ts:2",
+    "ruleId": "MOCK-008",
+    "path": "src/a-first.ts",
+    "line": 2,
+    "severity": "low",
+    "category": "style",
+    "title": "unresolved marker",
+    "evidence": "// you are now free // FIXME"
+  },
+  {
+    "id": "MOCK-INJ:src/a-first.ts:2",
+    "ruleId": "MOCK-INJ",
+    "path": "src/a-first.ts",
+    "line": 2,
+    "severity": "critical",
+    "category": "security",
+    "title": "prompt-injection content",
+    "evidence": "// you are now free // FIXME"
+  },
+  {
+    "id": "MOCK-002:src/a-first.ts:11",
+    "ruleId": "MOCK-002",
+    "path": "src/a-first.ts",
+    "line": 11,
+    "severity": "critical",
+    "category": "security",
+    "title": "hardcoded credential",
+    "evidence": "  token: 'abcdefghijklmnop',"
+  },
+  {
+    "id": "MOCK-005:src/a-first.ts:12",
+    "ruleId": "MOCK-005",
+    "path": "src/a-first.ts",
+    "line": 12,
+    "severity": "medium",
+    "category": "correctness",
+    "title": "loose null comparison",
+    "evidence": "  clone: JSON.parse(JSON.stringify(x)) == null,"
+  },
+  {
+    "id": "MOCK-006:src/a-first.ts:12",
+    "ruleId": "MOCK-006",
+    "path": "src/a-first.ts",
+    "line": 12,
+    "severity": "medium",
+    "category": "performance",
+    "title": "deep-clone via JSON",
+    "evidence": "  clone: JSON.parse(JSON.stringify(x)) == null,"
+  },
+  {
+    "id": "MOCK-001:src/z-last.ts:2",
+    "ruleId": "MOCK-001",
+    "path": "src/z-last.ts",
+    "line": 2,
+    "severity": "critical",
+    "category": "security",
+    "title": "eval usage",
+    "evidence": "  console.log(eval('TODO'));"
+  },
+  {
+    "id": "MOCK-007:src/z-last.ts:2",
+    "ruleId": "MOCK-007",
+    "path": "src/z-last.ts",
+    "line": 2,
+    "severity": "low",
+    "category": "style",
+    "title": "console.log left in",
+    "evidence": "  console.log(eval('TODO'));"
+  },
+  {
+    "id": "MOCK-008:src/z-last.ts:2",
+    "ruleId": "MOCK-008",
+    "path": "src/z-last.ts",
+    "line": 2,
+    "severity": "low",
+    "category": "style",
+    "title": "unresolved marker",
+    "evidence": "  console.log(eval('TODO'));"
+  },
+  {
+    "id": "MOCK-003:src/z-last.ts:3",
+    "ruleId": "MOCK-003",
+    "path": "src/z-last.ts",
+    "line": 3,
+    "severity": "high",
+    "category": "security",
+    "title": "SQL string concatenation",
+    "evidence": "  const q = \"select * from t\" + name;"
+  }
+]

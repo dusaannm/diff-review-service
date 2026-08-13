@@ -1,0 +1,32 @@
+[
+  {
+    "id": "MOCK-001:src/dynamic.ts:2",
+    "ruleId": "MOCK-001",
+    "path": "src/dynamic.ts",
+    "line": 2,
+    "severity": "critical",
+    "category": "security",
+    "title": "eval usage",
+    "evidence": "  return eval(code);"
+  },
+  {
+    "id": "MOCK-001:src/dynamic.ts:3",
+    "ruleId": "MOCK-001",
+    "path": "src/dynamic.ts",
+    "line": 3,
+    "severity": "critical",
+    "category": "security",
+    "title": "eval usage",
+    "evidence": "  const indirect = window.eval(code);"
+  },
+  {
+    "id": "MOCK-001:src/dynamic.ts:5",
+    "ruleId": "MOCK-001",
+    "path": "src/dynamic.ts",
+    "line": 5,
+    "severity": "critical",
+    "category": "security",
+    "title": "eval usage",
+    "evidence": "  // eval( inside a comment still contains the literal"
+  }
+]

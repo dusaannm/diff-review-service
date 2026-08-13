@@ -174,6 +174,19 @@ implementing M2)*
   cannot see.
 - **R5** MOCK-004 counts `catch { }` without a binding (ES2019 optional catch
   binding). The contract says "empty catch block", not "empty `catch (e)`".
+- **R7** MOCK-005 uses the contract regex verbatim, which has no boundary after
+  `null`, so `== nullish` matches. A contract-literal false positive, kept as
+  written. `a! == null` (TypeScript non-null assertion, then loose `==`) is a
+  TRUE positive — the lookbehind only excludes a `!` that is part of the
+  operator itself.
+- **R8** MOCK-004 finds `catch` textually, so a commented-out or stringified
+  `catch` can be reported. Consistent with the other rules, which all match
+  inside comments; tightening one rule and not the rest would be worse.
+- **R9** MOCK-004 treats a body holding only a nested block (`catch (e) { {} }`)
+  as non-empty: the contract says "nothing but whitespace and comments", and a
+  block is neither.
+- **R10** MOCK-003 treats an unterminated string literal as running to the end
+  of the line, so one line of a multi-line template literal is still a literal.
 - **R6** MOCK-008 matches `TODO`/`FIXME` as plain substrings, no word boundary,
   as literally specified. `TODOS` therefore matches.
 
@@ -194,10 +207,12 @@ Standard unified-diff shorthand. Trailing text after the closing `@@` (git's
 section heading, e.g. `@@ -20,2 +21,3 @@ export function trailing()`) is ignored:
 the header is matched by prefix, not anchored at the end.
 
-### P7. A bare empty line inside a hunk counts as an empty context line [proposed]
+### P7. A bare empty line inside a hunk counts as an empty context line [agreed]
 Git writes a single space for an empty context line, but producers that strip
 trailing whitespace emit a zero-length line instead. Treating it as context
-keeps line numbering correct for such diffs. A truly empty final element
+keeps line numbering correct for such diffs. Whitespace-stripped diffs are a
+realistic input; rejecting them buys nothing, and the lenient reading only
+bites on input that is already malformed. A truly empty final element
 produced by the diff's own trailing newline is dropped before parsing and is
 never a line.
 
@@ -209,11 +224,14 @@ exactly one section, which is what makes `usage.chunks` a true partition of
 `usage.inputBytes`. Pinned by the tiling invariant test, which runs against
 every valid fixture.
 
-### P9. A trailing `\r` is stripped from header paths but never from line text [proposed]
+### P9. A trailing `\r` is stripped from header paths but never from line text [agreed]
+**The rule that makes the asymmetry principled rather than accidental: a CR
+before a path terminator is a line-ending artifact; a CR inside line text is
+file content; and `evidence` is verbatim.**
+
 In `+++ b/x.ts\r`, the carriage return is a line-ending artifact of the diff,
 not part of the filename. In `+const x = 1;\r`, it is part of the file's own
-content and P4 requires it be preserved. The two cases are handled separately
-and deliberately.
+content and P4 requires it be preserved.
 
 ---
 

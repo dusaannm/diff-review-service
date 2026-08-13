@@ -4,6 +4,12 @@ import { testConfig } from '../../src/config.ts';
 
 const AUTHORIZED = { authorization: 'Bearer test-token' };
 
+/**
+ * The `{ diff: 'x' }` payloads below are deliberately NOT valid unified diffs.
+ * That is load-bearing: it proves authentication rejects the request before any
+ * body validation runs. Replacing them with a valid diff would silently turn
+ * these into ordinary happy-path tests that prove nothing about ordering.
+ */
 const PROTECTED_ROUTES = [
   { method: 'POST' as const, url: '/v1/reviews' },
   { method: 'GET' as const, url: '/v1/reviews/abc' },

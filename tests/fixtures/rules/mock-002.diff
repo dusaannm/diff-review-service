@@ -1,0 +1,11 @@
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -1,1 +1,8 @@
+ export const config = {
++  apiKey: 'AKIA1234567890ABCDEF',
++  api_key = "0123456789abcdef01",
++  secret: 'short',
++  token: 'abcdefghijklmnop',
++  password: 'abcdefghijklmnopqrst',
++  apiKey: dynamicValue,
++  secretToken: 'abcdefghijklmnopq',

@@ -1,0 +1,9 @@
+--- a/src/log.ts
++++ b/src/log.ts
+@@ -1,2 +1,6 @@
+ export function run(): void {
++  console.log('starting');
+   doWork();
++  // console.log('commented out, but the literal is still present');
++  logger.log('not a console call');
++  console.logger('near miss: no paren straight after log');

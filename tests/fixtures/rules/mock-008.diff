@@ -1,0 +1,9 @@
+--- a/src/markers.ts
++++ b/src/markers.ts
+@@ -1,1 +1,6 @@
+ export const version = 1;
++// TODO: wire this up
++// FIXME urgent
++// todo: lowercase must not match
++const TODOS = ['a'];
++const fine = 'nothing to see';

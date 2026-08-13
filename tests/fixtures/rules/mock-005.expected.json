@@ -1,0 +1,32 @@
+[
+  {
+    "id": "MOCK-005:src/nulls.ts:2",
+    "ruleId": "MOCK-005",
+    "path": "src/nulls.ts",
+    "line": 2,
+    "severity": "medium",
+    "category": "correctness",
+    "title": "loose null comparison",
+    "evidence": "  if (a == null) return 1;"
+  },
+  {
+    "id": "MOCK-005:src/nulls.ts:3",
+    "ruleId": "MOCK-005",
+    "path": "src/nulls.ts",
+    "line": 3,
+    "severity": "medium",
+    "category": "correctness",
+    "title": "loose null comparison",
+    "evidence": "  if (b != null) return 2;"
+  },
+  {
+    "id": "MOCK-005:src/nulls.ts:6",
+    "ruleId": "MOCK-005",
+    "path": "src/nulls.ts",
+    "line": 6,
+    "severity": "medium",
+    "category": "correctness",
+    "title": "loose null comparison",
+    "evidence": "  if (a == nullish) return 5;"
+  }
+]

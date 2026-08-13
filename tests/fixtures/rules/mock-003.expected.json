@@ -1,0 +1,42 @@
+[
+  {
+    "id": "MOCK-003:src/db.ts:2",
+    "ruleId": "MOCK-003",
+    "path": "src/db.ts",
+    "line": 2,
+    "severity": "high",
+    "category": "security",
+    "title": "SQL string concatenation",
+    "evidence": "  const a = \"SELECT * FROM users WHERE name = '\" + name + \"'\";"
+  },
+  {
+    "id": "MOCK-003:src/db.ts:3",
+    "ruleId": "MOCK-003",
+    "path": "src/db.ts",
+    "line": 3,
+    "severity": "high",
+    "category": "security",
+    "title": "SQL string concatenation",
+    "evidence": "  const b = 'insert into logs values (' + id + ')';"
+  },
+  {
+    "id": "MOCK-003:src/db.ts:4",
+    "ruleId": "MOCK-003",
+    "path": "src/db.ts",
+    "line": 4,
+    "severity": "high",
+    "category": "security",
+    "title": "SQL string concatenation",
+    "evidence": "  const c = `update accounts set x = ` + id;"
+  },
+  {
+    "id": "MOCK-003:src/db.ts:6",
+    "ruleId": "MOCK-003",
+    "path": "src/db.ts",
+    "line": 6,
+    "severity": "high",
+    "category": "security",
+    "title": "SQL string concatenation",
+    "evidence": "  const e = \"please select an option \" + name;"
+  }
+]

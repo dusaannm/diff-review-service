@@ -1,0 +1,10 @@
+--- a/src/nulls.ts
++++ b/src/nulls.ts
+@@ -1,1 +1,7 @@
+ export function check(a: unknown, b: unknown) {
++  if (a == null) return 1;
++  if (b != null) return 2;
++  if (a === null) return 3;
++  if (b !== null) return 4;
++  if (a == nullish) return 5;
++  return 0;

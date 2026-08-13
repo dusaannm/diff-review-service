@@ -1,0 +1,22 @@
+[
+  {
+    "id": "MOCK-004:src/errors.ts:11",
+    "ruleId": "MOCK-004",
+    "path": "src/errors.ts",
+    "line": 11,
+    "severity": "high",
+    "category": "correctness",
+    "title": "swallowed exception",
+    "evidence": "  } catch (e) {}"
+  },
+  {
+    "id": "MOCK-004:src/errors.ts:17",
+    "ruleId": "MOCK-004",
+    "path": "src/errors.ts",
+    "line": 17,
+    "severity": "high",
+    "category": "correctness",
+    "title": "swallowed exception",
+    "evidence": "  } catch (e) {"
+  }
+]

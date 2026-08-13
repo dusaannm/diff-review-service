@@ -1,0 +1,12 @@
+[
+  {
+    "id": "MOCK-006:src/clone.ts:2",
+    "ruleId": "MOCK-006",
+    "path": "src/clone.ts",
+    "line": 2,
+    "severity": "medium",
+    "category": "performance",
+    "title": "deep-clone via JSON",
+    "evidence": "  const copy = JSON.parse(JSON.stringify(input));"
+  }
+]

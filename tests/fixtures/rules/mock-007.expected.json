@@ -1,0 +1,22 @@
+[
+  {
+    "id": "MOCK-007:src/log.ts:2",
+    "ruleId": "MOCK-007",
+    "path": "src/log.ts",
+    "line": 2,
+    "severity": "low",
+    "category": "style",
+    "title": "console.log left in",
+    "evidence": "  console.log('starting');"
+  },
+  {
+    "id": "MOCK-007:src/log.ts:4",
+    "ruleId": "MOCK-007",
+    "path": "src/log.ts",
+    "line": 4,
+    "severity": "low",
+    "category": "style",
+    "title": "console.log left in",
+    "evidence": "  // console.log('commented out, but the literal is still present');"
+  }
+]
