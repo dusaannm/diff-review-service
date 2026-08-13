@@ -8,6 +8,9 @@ import { fastifyBodyLimit, registerBodyParser } from './http/rawBody.ts';
 import { registerHealthRoute } from './http/routes/health.ts';
 import { registerSpecRoute } from './http/routes/spec.ts';
 import { registerReviewRoutes } from './http/routes/reviews.ts';
+import { InMemoryJobStore, type JobStore } from './jobs/store.ts';
+import { WorkerPool } from './jobs/pool.ts';
+import { createProviderRegistry } from './providers/registry.ts';
 
 function statusOf(error: unknown): number {
   const status = (error as { statusCode?: unknown } | null)?.statusCode;
@@ -22,9 +25,18 @@ export interface AppOptions {
   config: Config;
   clock?: Clock;
   logger?: boolean;
+  /** Injectable so tests can inspect jobs the routes created. */
+  store?: JobStore;
+  pool?: WorkerPool;
 }
 
-export function buildApp({ config, clock = systemClock, logger = false }: AppOptions): FastifyInstance {
+export function buildApp({
+  config,
+  clock = systemClock,
+  logger = false,
+  store = new InMemoryJobStore(() => clock.now()),
+  pool = new WorkerPool(config.limits.maxConcurrentJobs),
+}: AppOptions): FastifyInstance {
   const app = Fastify({
     logger,
     bodyLimit: fastifyBodyLimit(config),
@@ -70,7 +82,7 @@ export function buildApp({ config, clock = systemClock, logger = false }: AppOpt
 
   registerHealthRoute(app, config, clock, startedAtMs);
   registerSpecRoute(app, config);
-  registerReviewRoutes(app, config);
+  registerReviewRoutes(app, { config, store, pool, providers: createProviderRegistry() });
 
   return app;
 }

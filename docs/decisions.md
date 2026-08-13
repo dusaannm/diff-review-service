@@ -134,6 +134,33 @@ a job could go queued → running → done inside a single tick, making the
 yields between chunks and at least once for single-chunk jobs, which makes the
 pool real and both SSE paths distinguishable.
 
+### E4. The event log leads; the status follows [agreed]
+Every event belonging to a state is appended BEFORE the job enters the next
+state: all finding events, then `done`, THEN `status = 'done'`; and on the
+failure path the terminal `status(failed)` event, THEN `status = 'failed'`.
+
+A reader decides whether to hold its connection open by asking whether the job
+is terminal. If the status flipped first, a reader could drain the log, observe
+a terminal job, close the response, and never receive `done` — so a live
+stream would silently differ from a replayed one, which is exactly what the
+replay guarantee forbids.
+
+The invariant is applied to non-terminal transitions too, where it does not
+strictly matter. Uniformity is what makes it checkable by reading the code
+instead of by reasoning about which transitions happen to be terminal, and a
+mutation that reorders the `running` transition is caught by a test.
+
+### E5. `total` counts emitted events; `usage` describes the full scan [agreed]
+In the `done` payload, `total` is the number of finding events actually
+emitted — the truncated count when `maxFindings` bites — while `usage` in the
+same payload reflects the whole scan and is unaffected by truncation.
+
+### E6. There is no `status: done` event [proposed]
+The success path terminates with the `done` event, which already carries the
+terminal signal plus `total` and `usage`. The failure path terminates with
+`status(failed)` (S2). So every job's log ends with exactly one terminator, and
+which one it is says how the job ended.
+
 ### E2. Duplicate in-flight diffs both run [proposed]
 The cache is populated on `done`, so two byte-identical submissions arriving
 together both do the work. In-flight coalescing was considered and rejected: it

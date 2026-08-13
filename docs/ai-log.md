@@ -116,6 +116,20 @@ never touched the code. Re-targeting the code line killed both. Worth
 remembering — a mutation that silently no-ops reads exactly like a passing test
 suite that is asleep.
 
+### AI-R10. The M4 event-ordering constraint came from review, not from me (M4)
+The reviewer specified before implementation that the event log must be
+complete before the status transition, and why: a stream client that drains the
+log and then checks terminality can end its response early and miss the
+`done` event, making replay differ from live. I had the append-only log and
+the drain-then-subscribe handler in the plan, but not the ordering rule that
+makes them safe together. Built in from the start rather than found later, with
+mutation coverage on both terminal paths.
+
+One mutant survived the first pass: reordering the non-terminal
+queued -> running transition changed nothing observable, because a reader that
+sees a non-terminal job subscribes anyway. Benign, but the invariant is easier
+to verify when it is uniform, so a test now pins that transition too.
+
 ---
 
 ## Risks flagged

@@ -51,6 +51,28 @@ different layers, by construction rather than by filtering.
 
 ---
 
+## A no-op mutant is indistinguishable from a sleeping test suite
+
+Mutation testing was used throughout as a check on the tests themselves — inject
+a deliberate defect, confirm the suite catches it. It found two real gaps that
+ordinary review had missed.
+
+It also produced two **false** survivors, and the failure mode is worth stating
+because it is inherent to doing this ad hoc. The mutations were applied with
+`String.replace(pattern, replacement)`, which replaces only the FIRST
+occurrence. For two rules the first occurrence of the regex was the copy quoted
+in the rule's own doc comment, so the mutation edited a comment and left the
+code untouched. The suite passed, and a passing suite after a mutation reads
+exactly like a test gap.
+
+The distinction only surfaced because each mutation was verified to have
+actually changed the file, and the survivors were re-examined rather than
+written up. Real mutation-testing tools operate on the AST and do not have this
+problem; hand-rolled string substitution does, and any conclusion drawn from it
+is only as good as the evidence that the mutant was actually applied.
+
+---
+
 ## Required by the contract
 
 - **MOCK-003 matches SQL keywords case-insensitively.** The contract mandates
