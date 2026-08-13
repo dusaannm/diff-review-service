@@ -256,7 +256,13 @@ finding list it has ever seen. Deliberate (H10: a jobId must never flip from 200
 to 404), and acceptable for a single-machine take-home, but it is a memory leak
 by any other name. Belongs in SUBMISSION.md's limitations.
 
-### AI-F6. Node 22 in production, Node 26 locally
+### AI-F6. Node 22 in production, Node 26 locally — RESOLVED (M11)
+The gap did not bite. The image builds and runs on `node:22-alpine` (v22.23.2)
+and the full 38-case conformance suite produces results **identical** to the
+Node 26 host, verified with `--compare`. Recorded as closed rather than
+deleted, because the risk was real until it was measured.
+
+Original entry:
 `npm test` and `npm run check` pass on the developer's Node 26; the Docker image
 pins 22. No version-specific API is used and `engines` is pinned, but the
 mismatch means a local green run is not by itself proof the deployed runtime is

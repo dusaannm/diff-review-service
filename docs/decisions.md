@@ -390,7 +390,19 @@ cache hit on the next run. Every diff carries a run id and a suite label.
 Reviewer amendment. A cold start on the first probe would blow the 30 s latency
 budget for a ≤64 KiB diff.
 
-### D2. Node 22 in Docker, developed on Node 26 [proposed]
+### D3. Single machine, on purpose [proposed]
+`min_machines_running = 1` with `auto_stop_machines = "off"`. The job store,
+rate-limit bucket and idempotency store are all per-process, so a second
+machine would answer 404 for a jobId its neighbour owns and double the
+effective rate limit. The cold-start argument (a 30s budget the first request
+after an idle period would blow) and the shared-state argument point the same
+way. Horizontal scaling needs shared state, not more machines.
+
+### D4. Secrets only via `fly secrets set` [agreed]
+`AUTH_TOKEN` and `LLM_API_KEY` never appear in `fly.toml`, which is committed.
+`[env]` there carries only `PORT` and `HOST`.
+
+### D2. Node 22 in Docker, developed on Node 26 [proposed — CONFIRMED SAFE in M11]
 `engines` is pinned and no version-specific API is used. Flagged so a
 local-only pass cannot hide a production failure.
 

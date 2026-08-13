@@ -1,0 +1,11 @@
+node_modules
+dist
+.git
+.github
+coverage
+tests
+conformance
+docs
+*.log
+.env
+.DS_Store
