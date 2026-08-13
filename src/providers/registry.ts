@@ -1,5 +1,6 @@
-import type { ProviderName } from '../config.ts';
+import type { Config, ProviderName } from '../config.ts';
 import { mockProvider } from './mock.ts';
+import { createLlmProvider } from './llm.ts';
 import type { Provider } from './types.ts';
 
 export interface ProviderRegistry {
@@ -7,21 +8,17 @@ export interface ProviderRegistry {
 }
 
 /**
- * Resolves a provider by name. The `llm` provider arrives in M9; until then a
- * request for it fails the JOB rather than the request, which is already the
- * behaviour the contract requires when the model is unreachable or the API key
- * is missing.
+ * Resolves a provider by name.
+ *
+ * Both providers are always constructed. A missing `LLM_API_KEY` is not a
+ * startup failure and not a missing provider — it is an error raised when the
+ * llm provider is actually asked to analyze something, which the lifecycle
+ * turns into a `failed` job. That is what the contract requires.
  */
-export function createProviderRegistry(): ProviderRegistry {
-  return {
-    get(name: ProviderName): Provider {
-      if (name === 'mock') return mockProvider;
+export function createProviderRegistry(config: Config): ProviderRegistry {
+  const llm = createLlmProvider(config.llm);
 
-      return {
-        name,
-        analyze: () =>
-          Promise.reject(new Error('The "llm" provider is not configured on this deployment.')),
-      };
-    },
+  return {
+    get: (name: ProviderName): Provider => (name === 'mock' ? mockProvider : llm),
   };
 }

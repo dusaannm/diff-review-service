@@ -100,6 +100,7 @@ export function registerReviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps
     if (cached === undefined) {
       pool.submit(() =>
         runJob(job, providers.get(job.provider), {
+          timeoutMs: config.limits.jobTimeoutMs,
           onSuccess: (completed, allFindings) => cache.set(completed.cacheKey, allFindings),
         }),
       );

@@ -8,6 +8,14 @@ export interface Limits {
   chunkBytes: number;
   maxConcurrentJobs: number;
   rateLimitPerMinute: number;
+  /**
+   * Wall-clock budget for one job's analysis. NOT published by /spec — it is
+   * not part of the contract's limits object. Derived from the llm provider's
+   * timeout and retry budget rather than chosen independently, so a hung
+   * provider always trips its own timeout first and the job guard is the
+   * backstop.
+   */
+  jobTimeoutMs: number;
 }
 
 export interface LlmConfig {
@@ -44,6 +52,7 @@ const DEFAULT_LIMITS: Limits = {
   chunkBytes: 65_536,
   maxConcurrentJobs: 4,
   rateLimitPerMinute: 30,
+  jobTimeoutMs: 65_000,
 };
 
 function intFromEnv(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
@@ -72,7 +81,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     chunkBytes: intFromEnv(env, 'CHUNK_BYTES', DEFAULT_LIMITS.chunkBytes),
     maxConcurrentJobs: intFromEnv(env, 'MAX_CONCURRENT_JOBS', DEFAULT_LIMITS.maxConcurrentJobs),
     rateLimitPerMinute: intFromEnv(env, 'RATE_LIMIT_PER_MINUTE', DEFAULT_LIMITS.rateLimitPerMinute),
+    jobTimeoutMs: 0, // replaced below, once the llm budget is known
   };
+
+  const llmTimeoutMs = intFromEnv(env, 'LLM_TIMEOUT_MS', 20_000);
+  const llmMaxRetries = intFromEnv(env, 'LLM_MAX_RETRIES', 2);
+  // One attempt plus its retries, plus slack for connection setup between them.
+  limits.jobTimeoutMs = llmTimeoutMs * (llmMaxRetries + 1) + 5_000;
 
   return Object.freeze({
     port: intFromEnv(env, 'PORT', 8080),
@@ -90,10 +105,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       // Absent key is NOT a startup failure. It becomes a failed job if and
       // when the llm provider is actually requested.
       apiKey: env.LLM_API_KEY,
-      model: env.LLM_MODEL ?? 'claude-sonnet-5',
+      model: env.LLM_MODEL ?? 'claude-opus-5',
       baseUrl: env.LLM_BASE_URL ?? 'https://api.anthropic.com',
-      timeoutMs: intFromEnv(env, 'LLM_TIMEOUT_MS', 20_000),
-      maxRetries: intFromEnv(env, 'LLM_MAX_RETRIES', 2),
+      timeoutMs: llmTimeoutMs,
+      maxRetries: llmMaxRetries,
     }),
   });
 }

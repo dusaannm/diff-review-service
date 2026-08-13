@@ -321,6 +321,31 @@ model. Survivors go through the same sort → dedupe → `maxFindings` pipeline 
 mock. This is also the injection defense: a diff that talks the model into
 inventing a finding for a file outside the diff produces nothing.
 
+### V4. Anthropic SDK, `claude-opus-5`, structured outputs [proposed]
+The official `@anthropic-ai/sdk` rather than hand-rolled HTTP, because it owns
+transport timeouts and retry-on-429/5xx. Current-model constraints that shape
+the request, all verified against the API reference rather than recalled:
+no `temperature`/`top_p`/`top_k` and no `budget_tokens` (both 400), no
+assistant-turn prefill (400) — so JSON is constrained with
+`output_config.format` instead — and `stop_reason: "refusal"` is checked before
+reading `content`, since a refusal carries empty or partial content.
+
+### V5. The job owns the timeout; the stream does not [agreed]
+A hung provider fails the JOB, which terminates the event log, which ends every
+attached stream and every later one. A timeout on the stream handler would end
+one reader's connection while the job stayed running forever, so the next
+connection would hang identically. The budget is derived from the provider's
+own timeout and retry count (`timeout x (retries + 1) + slack`) rather than
+chosen independently, so the provider's own timeout normally fires first and
+the job guard is the backstop. Deferred here from S7 rather than invented
+earlier, because before M9 nothing could hang.
+
+### V6. The deadline rejects before it aborts [proposed]
+`controller.abort()` runs the provider's abort listener synchronously, so
+aborting first lets the provider's generic "aborted" rejection win the race and
+the job reports that instead of the timeout that caused it. Found by a test
+asserting the message, not by reading the code.
+
 ### V2. LLM ruleIds are namespaced `LLM-<SLUG>` and validated [proposed]
 Keeps `id` well-formed and sortable under the same ordering rule.
 

@@ -166,6 +166,27 @@ and been untested.
 
 ---
 
+## Inertness is enforced twice for the llm provider
+
+The parser argument above is the first layer. The second is that the model's
+output is validated exactly like client input:
+
+- The system prompt is a **constant**. The diff travels as message data, in its
+  own delimited block, labelled as untrusted. A test asserts the diff's content
+  never appears in the system prompt by inspecting the actual outbound HTTP
+  request, not by reading the code.
+- Every returned finding must match a real added line: `path` present in the
+  parsed diff, `line` an added line of that file, `evidence` equal to that
+  line's text. Failures are **dropped, never repaired** — silently correcting a
+  mismatched `evidence` would launder a hallucination into a plausible result.
+- `id` is recomputed server-side and never taken from the model.
+
+So a diff that talks the model into inventing a finding for `/etc/shadow`
+produces nothing: the path is not in the diff, and the finding is dropped
+before it can reach a response. There is a test that does exactly this.
+
+---
+
 ## Required by the contract
 
 - **MOCK-003 matches SQL keywords case-insensitively.** The contract mandates

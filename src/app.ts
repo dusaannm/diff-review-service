@@ -41,7 +41,7 @@ export function buildApp({
   logger = false,
   store = new InMemoryJobStore(() => clock.now()),
   pool = new WorkerPool(config.limits.maxConcurrentJobs),
-  providers = createProviderRegistry(),
+  providers = createProviderRegistry(config),
   cache = new ResultCache(),
   idempotency = new IdempotencyStore(),
 }: AppOptions): FastifyInstance {

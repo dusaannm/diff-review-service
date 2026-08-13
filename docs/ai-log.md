@@ -164,6 +164,25 @@ which parse-and-re-serialize collapses to the same string. Both tests are
 kept — the key-order case states the requirement as specified, the whitespace
 case is what enforces it.
 
+### AI-R13. I read the API reference instead of writing from memory (M9)
+Before writing the llm provider I loaded the `claude-api` skill rather than
+working from recall, and four of its points contradicted what I would otherwise
+have written: `temperature` and `budget_tokens` are rejected with a 400 on
+current models; assistant-turn prefill — the classic way to force JSON — is
+also a 400, so `output_config.format` is the replacement; and `stop_reason:
+"refusal"` must be checked before reading `content`, because a refusal carries
+empty or partial content and indexing it first raises the wrong error. Each of
+those would have been a plausible-looking bug written confidently.
+
+### AI-R14. The timeout guard reported the wrong cause (M9)
+The first implementation aborted the provider and then rejected with the
+timeout error. Because `controller.abort()` runs the provider's abort listener
+synchronously, the provider's generic "aborted" rejection won the race and the
+job reported that instead of "exceeded its 40ms budget". Behaviour was correct
+— the job failed, the log terminated — but the message named the mechanism
+rather than the cause. Caught by asserting on the message rather than on the
+status.
+
 ---
 
 ## Risks flagged
