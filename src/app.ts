@@ -10,7 +10,7 @@ import { registerSpecRoute } from './http/routes/spec.ts';
 import { registerReviewRoutes } from './http/routes/reviews.ts';
 import { InMemoryJobStore, type JobStore } from './jobs/store.ts';
 import { WorkerPool } from './jobs/pool.ts';
-import { createProviderRegistry } from './providers/registry.ts';
+import { createProviderRegistry, type ProviderRegistry } from './providers/registry.ts';
 
 function statusOf(error: unknown): number {
   const status = (error as { statusCode?: unknown } | null)?.statusCode;
@@ -28,6 +28,7 @@ export interface AppOptions {
   /** Injectable so tests can inspect jobs the routes created. */
   store?: JobStore;
   pool?: WorkerPool;
+  providers?: ProviderRegistry;
 }
 
 export function buildApp({
@@ -36,6 +37,7 @@ export function buildApp({
   logger = false,
   store = new InMemoryJobStore(() => clock.now()),
   pool = new WorkerPool(config.limits.maxConcurrentJobs),
+  providers = createProviderRegistry(),
 }: AppOptions): FastifyInstance {
   const app = Fastify({
     logger,
@@ -82,7 +84,7 @@ export function buildApp({
 
   registerHealthRoute(app, config, clock, startedAtMs);
   registerSpecRoute(app, config);
-  registerReviewRoutes(app, { config, store, pool, providers: createProviderRegistry() });
+  registerReviewRoutes(app, { config, store, pool, providers });
 
   return app;
 }

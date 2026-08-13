@@ -130,6 +130,24 @@ queued -> running transition changed nothing observable, because a reader that
 sees a non-terminal job subscribes anyway. Benign, but the invariant is easier
 to verify when it is uniform, so a test now pins that transition too.
 
+### AI-R11. My framing claim was wrong, and a mutant caught it (M5)
+I wrote that pacing the writes prevents Node's auto-corking from coalescing
+events, and asserted the `done` event arrives as its own frame. The assertion
+passed — but the mutant that removes the pacing entirely ALSO passed, so the
+test proved nothing about the mechanism.
+
+Rather than write it up either way, I measured: a six-event replay over
+loopback arrives as six chunks with pacing on or off, and with `setNoDelay` on
+or off. Node emits one socket chunk per `res.write()` here, and that alone
+accounts for the framing.
+
+Outcome: the comment in the code now states what the pacing actually buys
+(event-loop fairness on long replays, and defence once a proxy is in the path),
+the test asserts the stronger `chunks === frames` and explicitly records that
+it cannot distinguish the pacing, and a mutant that buffers the whole response
+into a single write is killed by it. The behaviour did not change; the claim
+about it did.
+
 ---
 
 ## Risks flagged

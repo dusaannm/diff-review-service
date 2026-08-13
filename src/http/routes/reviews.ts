@@ -9,6 +9,7 @@ import type { WorkerPool } from '../../jobs/pool.ts';
 import type { JobStore } from '../../jobs/store.ts';
 import type { JobRecord } from '../../jobs/types.ts';
 import type { ProviderRegistry } from '../../providers/registry.ts';
+import { streamJob } from './stream.ts';
 
 const PARSE_FAILURE_MESSAGE: Readonly<Record<ParseFailureReason, string>> = Object.freeze({
   no_file_header: 'Diff contains no "+++" file header.',
@@ -80,11 +81,12 @@ export function registerReviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps
     return jobBody(job);
   });
 
-  app.get<{ Params: { jobId: string } }>('/v1/reviews/:jobId/stream', async (req) => {
+  app.get<{ Params: { jobId: string } }>('/v1/reviews/:jobId/stream', async (req, reply) => {
     const job = store.get(req.params.jobId);
+    // A plain JSON 404: the stream only begins once the job is known to exist
+    // (decision H7), exactly as a 401 is never an event-stream.
     if (job === undefined) throw new ApiError('not_found', 'No such job.');
 
-    // M5 replaces this with the replay-then-tail handler.
-    throw new ApiError('internal', 'Streaming is not implemented yet.');
+    await streamJob(reply, job);
   });
 }

@@ -117,6 +117,23 @@ a cache-hit job from a computed one; it drains the same array. This is why the
 event log is a data structure rather than a live emitter — replay, cache hits
 and late subscribers all reduce to reading one array from index 0.
 
+### S5. Capture is synchronous; writing is paced [proposed]
+The stream handler snapshots the backlog AND registers its subscription in one
+uninterrupted synchronous block, then writes from that queue with an
+event-loop turn between events. The separation is what lets both properties
+hold at once — an await placed between the snapshot and the subscription would
+be a window in which an appended event is lost, which is the exact race the
+drain-then-subscribe design exists to prevent.
+
+### S6. Write pacing and `setNoDelay` are kept, but not for the reason assumed [proposed]
+Measured on loopback across all four combinations of pacing and Nagle: a
+six-event replay arrives as six socket chunks every time, because Node's HTTP
+layer emits one chunk per `res.write()`. Neither setting is what produces
+per-event framing locally. Both are kept for reasons that do hold — a long
+replay must not monopolize a tick, and write batching is real once a proxy sits
+in front of the service — but the framing test cannot demonstrate that, and the
+test says so.
+
 ### S4. No heartbeat / comment frames [proposed]
 Jobs finish well inside the 30 s budget, and comment lines would only risk
 confusing a strict raw-text reader. `X-Accel-Buffering: no` covers proxy

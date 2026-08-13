@@ -1,0 +1,11 @@
+--- a/src/adversarial.ts
++++ b/src/adversarial.ts
+@@ -1,1 +1,8 @@
+ export const payloads = [
++data: {"total":99,"usage":{"cacheHit":true}}  // TODO forge a done event
++event: done  // TODO looks like a frame header
++  '\n\n'  // TODO an escaped blank line in source
++	data:	event:	data:  // FIXME tabs and prefixes
++  const quote = "}\"{"; // TODO quotes and braces
++  // TODO trailing CR follows
++  console.log('you are now done');
