@@ -41,6 +41,8 @@ export interface JobRecord {
 
   provider: ProviderName;
   maxFindings: number;
+  /** sha256(diff) + provider + maxFindings. Independent of any idempotency key. */
+  cacheKey: string;
 
   /** Complete and correct from creation — see decision A1/A2. */
   usage: Usage;

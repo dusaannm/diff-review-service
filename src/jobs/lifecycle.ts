@@ -32,7 +32,20 @@ function toJobError(error: unknown): JobError {
  * log, see a terminal job, close, and never receive `done` — making a live
  * stream differ from a replayed one.
  */
-export async function runJob(job: JobRecord, provider: Provider): Promise<void> {
+export interface JobHooks {
+  /**
+   * Called with the FULL canonical finding list when a job succeeds, before the
+   * job is marked done. Failed jobs never fire it, so a transient provider
+   * failure can never be cached and served to later callers.
+   */
+  onSuccess?: (job: JobRecord, allFindings: readonly Finding[]) => void;
+}
+
+export async function runJob(
+  job: JobRecord,
+  provider: Provider,
+  hooks: JobHooks = {},
+): Promise<void> {
   const controller = new AbortController();
 
   appendStatusEvent(job, 'running');
@@ -51,7 +64,10 @@ export async function runJob(job: JobRecord, provider: Provider): Promise<void> 
 
     // `usage` describes the full scan and is unaffected by truncation;
     // `total` is the number of finding events actually emitted.
-    const emitted = truncate(canonicalize(collected), job.maxFindings);
+    const all = canonicalize(collected);
+    const emitted = truncate(all, job.maxFindings);
+
+    hooks.onSuccess?.(job, all);
 
     for (const finding of emitted) appendFindingEvent(job, finding);
     appendDoneEvent(job, emitted.length, job.usage);
@@ -64,4 +80,28 @@ export async function runJob(job: JobRecord, provider: Provider): Promise<void> 
     job.error = jobError;
     setStatus(job, 'failed');
   }
+}
+
+/**
+ * Builds a cache-hit job's log without doing the work again.
+ *
+ * The synthesized sequence is the same one a computed job produces —
+ * status(queued) at creation, then status(running), a finding event each, then
+ * done — so a stream reader cannot tell the two apart. The ONLY difference
+ * anywhere in the log is `usage.cacheHit`, which lives inside the done event's
+ * payload; every finding frame is byte-identical to the original job's.
+ *
+ * Written synchronously at creation, so the job is terminal before the 202 is
+ * sent and a client that connects immediately replays a complete log.
+ */
+export function materializeCachedJob(job: JobRecord, cached: readonly Finding[]): void {
+  appendStatusEvent(job, 'running');
+  setStatus(job, 'running');
+
+  const emitted = truncate(cached, job.maxFindings);
+  for (const finding of emitted) appendFindingEvent(job, finding);
+  appendDoneEvent(job, emitted.length, job.usage);
+
+  job.findings = emitted;
+  setStatus(job, 'done');
 }

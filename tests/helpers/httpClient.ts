@@ -24,12 +24,17 @@ export async function listen(app: FastifyInstance): Promise<string> {
  */
 export function fetchRaw(
   url: string,
-  options: { token?: string; method?: string; body?: string } = {},
+  options: {
+    token?: string;
+    method?: string;
+    body?: string;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<RawResponse> {
-  const { token, method = 'GET', body } = options;
+  const { token, method = 'GET', body, headers: extraHeaders } = options;
 
   return new Promise((resolve, reject) => {
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = { ...extraHeaders };
     if (token !== undefined) headers.authorization = `Bearer ${token}`;
     if (body !== undefined) headers['content-type'] = 'application/json';
 

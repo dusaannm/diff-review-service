@@ -148,6 +148,22 @@ it cannot distinguish the pacing, and a mutant that buffers the whole response
 into a single write is killed by it. The behaviour did not change; the claim
 about it did.
 
+### AI-R12. The reordered-keys test does not prove raw-byte hashing (M7)
+The requirement was that idempotency hashes the raw request bytes rather than
+the parsed object, with a test submitting two JSON documents carrying the same
+fields in a different key order and expecting 409.
+
+That test passes against the correct implementation — and it also passes
+against the wrong one. V8 preserves key insertion order through `JSON.parse`
+followed by `JSON.stringify`, so hashing the *parsed* body still produces
+different hashes for the two documents and still returns 409.
+
+The mutant that swaps raw-byte hashing for parsed-object hashing is killed by
+exactly one test: the one comparing compact JSON against pretty-printed JSON,
+which parse-and-re-serialize collapses to the same string. Both tests are
+kept — the key-order case states the requirement as specified, the whitespace
+case is what enforces it.
+
 ---
 
 ## Risks flagged

@@ -11,6 +11,8 @@ import { registerReviewRoutes } from './http/routes/reviews.ts';
 import { InMemoryJobStore, type JobStore } from './jobs/store.ts';
 import { WorkerPool } from './jobs/pool.ts';
 import { createProviderRegistry, type ProviderRegistry } from './providers/registry.ts';
+import { ResultCache } from './cache/resultCache.ts';
+import { IdempotencyStore } from './idempotency/store.ts';
 
 function statusOf(error: unknown): number {
   const status = (error as { statusCode?: unknown } | null)?.statusCode;
@@ -29,6 +31,8 @@ export interface AppOptions {
   store?: JobStore;
   pool?: WorkerPool;
   providers?: ProviderRegistry;
+  cache?: ResultCache;
+  idempotency?: IdempotencyStore;
 }
 
 export function buildApp({
@@ -38,6 +42,8 @@ export function buildApp({
   store = new InMemoryJobStore(() => clock.now()),
   pool = new WorkerPool(config.limits.maxConcurrentJobs),
   providers = createProviderRegistry(),
+  cache = new ResultCache(),
+  idempotency = new IdempotencyStore(),
 }: AppOptions): FastifyInstance {
   const app = Fastify({
     logger,
@@ -84,7 +90,7 @@ export function buildApp({
 
   registerHealthRoute(app, config, clock, startedAtMs);
   registerSpecRoute(app, config);
-  registerReviewRoutes(app, { config, store, pool, providers });
+  registerReviewRoutes(app, { config, store, pool, providers, cache, idempotency });
 
   return app;
 }

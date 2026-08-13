@@ -2,6 +2,19 @@ import type { FastifyInstance } from 'fastify';
 import type { Config } from '../config.ts';
 import { ApiError } from './errors.ts';
 
+declare module 'fastify' {
+  interface FastifyRequest {
+    /**
+     * The exact bytes the client sent.
+     *
+     * Idempotency compares bodies byte for byte, so the parsed object will not
+     * do: two JSON documents carrying the same fields in a different key order
+     * are the same object and different bodies.
+     */
+    rawBody?: Buffer;
+  }
+}
+
 /**
  * Body handling for the whole service.
  *
@@ -20,7 +33,11 @@ export function registerBodyParser(app: FastifyInstance, config: Config): void {
 
   app.removeAllContentTypeParsers();
 
-  app.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, body: Buffer, done) => {
+  app.addContentTypeParser('*', { parseAs: 'buffer' }, (req, body: Buffer, done) => {
+    // Retained before any validation so later stages compare what was actually
+    // received, not a re-serialization of it.
+    req.rawBody = body;
+
     if (body.length > maxPayloadBytes) {
       done(
         new ApiError(

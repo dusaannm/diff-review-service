@@ -25,6 +25,7 @@ function makeJob(diff: string, maxFindings = 100): JobRecord {
   return new InMemoryJobStore(() => 0).create({
     provider: 'mock',
     maxFindings,
+    cacheKey: 'test-cache-key',
     usage: { inputBytes: parsed.diff.inputBytes, chunks: 1, cacheHit: false },
     chunks: [parsed.diff.files],
   });
@@ -236,12 +237,14 @@ describe('chunk grouping does not change results', () => {
     const together = store.create({
       provider: 'mock',
       maxFindings: 100,
+      cacheKey: 'test-cache-key',
       usage,
       chunks: [parsed.diff.files],
     });
     const split = store.create({
       provider: 'mock',
       maxFindings: 100,
+      cacheKey: 'test-cache-key',
       usage,
       chunks: parsed.diff.files.map((file) => [file]),
     });

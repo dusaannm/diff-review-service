@@ -7,6 +7,7 @@ import type { JobRecord, Usage } from './types.ts';
 export interface NewJob {
   provider: ProviderName;
   maxFindings: number;
+  cacheKey: string;
   usage: Usage;
   chunks: ParsedFile[][];
 }
@@ -36,6 +37,7 @@ export class InMemoryJobStore implements JobStore {
       createdAt: this.#now(),
       provider: input.provider,
       maxFindings: input.maxFindings,
+      cacheKey: input.cacheKey,
       usage: input.usage,
       chunks: input.chunks,
       events: [],

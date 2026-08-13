@@ -119,6 +119,53 @@ confidence in the test.
 
 ---
 
+## The pattern: tests that pass while exercising nothing
+
+Three separate instances turned up across six milestones, all the same shape —
+a green assertion carrying no information. Naming it because "how you verified"
+deserves the honest answer rather than a test count.
+
+**1. The byte-tiling rule (M2).** Every parser fixture passed on the first run.
+A mutation pass found that deleting the rule forcing the first section's
+`byteStart` to 0 changed nothing, because no fixture had a preamble before its
+first file section. The rule feeds `usage.chunks`, so the gap would have
+surfaced four milestones later as a wrong chunk count. Fixed by adding the
+fixture, not by adjusting an expectation.
+
+**2. The SSE framing claim (M5).** Documented above in full: an assertion that
+the `done` event arrives as its own frame passed, and so did the mutant
+removing the mechanism it supposedly tested. Settled by measuring four
+configurations rather than by reasoning about Node's internals.
+
+**3. The chunk-packing test (M6).** A test asserted that six 40 KB sections
+pack into 4 chunks. They do not — two 40 KB sections are 80,000 bytes and
+exceed the 65,536 limit, so each takes its own chunk and the answer is 6. The
+tempting fix is to change 4 to 6. That would have left a test that exercises no
+packing at all, since every section lands alone. The fixture was changed to
+30 KB sections instead, where two genuinely do pack together.
+
+A fourth, smaller instance came from the mutation tooling itself rather than
+from the tests, and is described above: mutations applied by string replacement
+hit a copy of the regex in a doc comment and silently did nothing.
+
+**The common thread.** In every case the assertion was *true*. Truth is not the
+property that matters — sensitivity is. An assertion earns its place only if
+some reachable defect would turn it red, and the only reliable way to find out
+is to introduce the defect and watch. Where that is impossible, the honest
+move is to say so in the test rather than let a reader infer coverage that
+does not exist.
+
+A recent instance shows the payoff is not hypothetical. The M7 requirement was
+to prove idempotency hashes raw bytes rather than the parsed object, tested
+with two JSON documents whose keys are in a different order. That test passes —
+and it also passes when the implementation hashes the *parsed* body, because V8
+preserves key insertion order through parse and re-serialization. The test that
+actually distinguishes the two is the one comparing compact against
+pretty-printed JSON. Without it, the requirement would have looked verified
+and been untested.
+
+---
+
 ## Required by the contract
 
 - **MOCK-003 matches SQL keywords case-insensitively.** The contract mandates

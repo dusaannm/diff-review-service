@@ -195,6 +195,25 @@ together both do the work. In-flight coalescing was considered and rejected: it
 would make `cacheHit` depend on arrival timing, and the contract describes a
 result cache. Failed jobs are never cached.
 
+### E7. The cache key excludes the idempotency key [agreed]
+`sha256(diff) + provider + maxFindings`, and nothing else. The two mechanisms
+are independent: idempotency is about one client retrying one request, caching
+is about work already done for anyone. Folding the retry key into the cache key
+would make a repeat submission miss the cache purely because it carried a
+different key.
+
+### E8. Body hashing is over raw request bytes [agreed]
+The contract says byte-identical body, so the comparison is over what the
+client actually sent, retained by the content-type parser before validation.
+Two JSON documents with the same fields in a different key order, or the same
+document pretty-printed, are different bodies and conflict.
+
+### E9. The full canonical finding list is cached; truncation is per job [proposed]
+`maxFindings` is part of the cache key as the contract requires, which makes
+the stored value's truncation redundant — so the untruncated list is stored and
+truncated on read. The stored entry then never depends on how it was first
+requested.
+
 ### E3. Idempotency keys are global, not per-token [proposed]
 The contract gives the store shape as a flat `key -> { bodyHash, jobId }`.
 Harmless while auth is a single shared token; worth revisiting if the service
