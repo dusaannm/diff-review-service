@@ -73,6 +73,52 @@ is only as good as the evidence that the mutant was actually applied.
 
 ---
 
+## A passing assertion that proved nothing
+
+The SSE handler writes each event and then yields, and disables Nagle on the
+socket. The stated reason was that this stops Node's auto-corking from
+coalescing events, so the terminal `done` event reaches the client as its own
+frame. There was a test: read the stream over a real socket, assert the last
+chunk off the wire begins `event: done`. It passed.
+
+Then the mutant that deletes the pacing entirely also passed. The assertion was
+true, and it was evidence for nothing — it would have held whether or not the
+mechanism it supposedly tested existed at all.
+
+So the question got measured instead of argued. A six-event replay, read over
+loopback, in all four combinations:
+
+| pacing | setNoDelay | socket chunks | frames |
+|--------|-----------|---------------|--------|
+| on     | on        | 6             | 6      |
+| off    | on        | 6             | 6      |
+| on     | off       | 6             | 6      |
+| off    | off       | 6             | 6      |
+
+Node's HTTP layer emits one socket chunk per `res.write()` on loopback. That
+alone accounts for the framing; neither setting contributes to it locally.
+
+**What was kept and why.** Both, on narrower grounds. The yield keeps a long
+replay from monopolizing a tick while other jobs and streams wait — a real
+property, independent of framing. `setNoDelay` matters once a proxy or a real
+network sits in the path, where small-write batching is not hypothetical. The
+code comment now states this instead of the claim that was disproved.
+
+**What the strengthened assertion can and cannot prove.** It now asserts
+`chunks === frames`, and a mutant that buffers the whole response into a
+single write fails seven of nine tests. So it is a genuine regression test
+against response buffering. It cannot demonstrate that the pacing is
+load-bearing on loopback, because nothing can — and the test says so in a
+comment rather than implying coverage it does not have.
+
+The general point: a green assertion is evidence about the system only if some
+reachable defect would turn it red. Mutation testing is how that gets checked,
+and measurement is how a disputed mechanism gets settled. Reasoning about what
+Node "should" do would have left the wrong claim in the comments and the wrong
+confidence in the test.
+
+---
+
 ## Required by the contract
 
 - **MOCK-003 matches SQL keywords case-insensitively.** The contract mandates

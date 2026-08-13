@@ -134,6 +134,17 @@ replay must not monopolize a tick, and write batching is real once a proxy sits
 in front of the service — but the framing test cannot demonstrate that, and the
 test says so.
 
+### S7. No SSE connection timeout — deferred to M9 [agreed]
+The stream handler holds a connection open for a queued or running job with no
+deadline. That is unreachable today: `runJob` always terminates, so every log
+reaches a terminal event and every stream ends.
+
+Adding a guard now would mean choosing a duration with no basis in the
+contract. The case becomes reachable only when a provider can hang — which is
+the LLM provider — so the guard belongs in M9, derived from the provider
+timeout that has to exist there anyway, rather than as a free-floating SSE
+timeout invented ahead of the failure mode it protects against.
+
 ### S4. No heartbeat / comment frames [proposed]
 Jobs finish well inside the 30 s budget, and comment lines would only risk
 confusing a strict raw-text reader. `X-Accel-Buffering: no` covers proxy

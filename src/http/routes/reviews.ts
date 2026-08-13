@@ -3,7 +3,8 @@ import type { Config } from '../../config.ts';
 import { ApiError } from '../errors.ts';
 import { parseReviewRequest } from '../reviewRequest.ts';
 import { parseDiff } from '../../diff/parse.ts';
-import type { ParseFailureReason, ParsedDiff } from '../../diff/types.ts';
+import type { ParseFailureReason } from '../../diff/types.ts';
+import { planChunks } from '../../diff/chunk.ts';
 import { runJob } from '../../jobs/lifecycle.ts';
 import type { WorkerPool } from '../../jobs/pool.ts';
 import type { JobStore } from '../../jobs/store.ts';
@@ -21,15 +22,6 @@ export interface ReviewRouteDeps {
   store: JobStore;
   pool: WorkerPool;
   providers: ProviderRegistry;
-}
-
-/**
- * Groups files into work units. M6 replaces this with byte-based grouping on
- * file boundaries; the result must be identical either way, since grouping only
- * controls when the loop yields.
- */
-function planChunks(parsed: ParsedDiff): { chunks: (typeof parsed.files)[]; count: number } {
-  return { chunks: [parsed.files], count: 1 };
 }
 
 function jobBody(job: JobRecord): Record<string, unknown> {
@@ -57,16 +49,16 @@ export function registerReviewRoutes(app: FastifyInstance, deps: ReviewRouteDeps
       throw new ApiError('invalid_diff', PARSE_FAILURE_MESSAGE[parsed.reason]);
     }
 
-    const plan = planChunks(parsed.diff);
+    const plan = planChunks(parsed.diff, config.limits.chunkBytes);
     const job = store.create({
       provider: submission.provider,
       maxFindings: submission.maxFindings,
       usage: {
         inputBytes: parsed.diff.inputBytes,
-        chunks: plan.count,
+        chunks: plan.length,
         cacheHit: false,
       },
-      chunks: plan.chunks,
+      chunks: plan.map((chunk) => chunk.files),
     });
 
     pool.submit(() => runJob(job, providers.get(job.provider)));
