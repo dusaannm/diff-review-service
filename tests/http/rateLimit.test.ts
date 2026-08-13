@@ -34,6 +34,44 @@ describe('token bucket', () => {
     expect(bucket.take().allowed).toBe(true);
   });
 
+  it('rounds Retry-After up to whole seconds from a partially refilled bucket', () => {
+    // Refill is 0.5 tokens/s, so a partial bucket needs (1 - tokens) / 0.5
+    // seconds for the next whole token, rounded up.
+    const cases: { afterMs: number; tokens: number; expected: number }[] = [
+      { afterMs: 0, tokens: 0, expected: 2 }, // 1 / 0.5 = 2
+      { afterMs: 500, tokens: 0.25, expected: 2 }, // 0.75 / 0.5 = 1.5 -> 2
+      { afterMs: 1_000, tokens: 0.5, expected: 1 }, // 0.5 / 0.5 = 1
+      { afterMs: 1_500, tokens: 0.75, expected: 1 }, // 0.25 / 0.5 = 0.5 -> 1
+      { afterMs: 1_900, tokens: 0.95, expected: 1 }, // 0.05 / 0.5 = 0.1 -> 1
+    ];
+
+    for (const { afterMs, tokens, expected } of cases) {
+      const clock = new FakeClock(0);
+      const bucket = new TokenBucket(30, 0.5, clock);
+      for (let i = 0; i < 30; i += 1) bucket.take();
+
+      clock.advance(afterMs);
+      const decision = bucket.take();
+
+      expect(decision.allowed, `${tokens} tokens`).toBe(false);
+      expect(decision.retryAfterSeconds, `${tokens} tokens`).toBe(expected);
+    }
+  });
+
+  it('never advertises a Retry-After below one second', () => {
+    const clock = new FakeClock(0);
+    const bucket = new TokenBucket(30, 0.5, clock);
+    for (let i = 0; i < 30; i += 1) bucket.take();
+
+    // 1999ms leaves the bucket a hair short of a full token.
+    clock.advance(1_999);
+    const decision = bucket.take();
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.retryAfterSeconds).toBe(1);
+    expect(Number.isInteger(decision.retryAfterSeconds)).toBe(true);
+  });
+
   it('never exceeds capacity while idle', () => {
     const clock = new FakeClock(0);
     const bucket = new TokenBucket(30, 0.5, clock);

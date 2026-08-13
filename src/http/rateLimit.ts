@@ -47,9 +47,12 @@ export class TokenBucket {
       return { allowed: true, retryAfterSeconds: 0 };
     }
 
+    // Reached only when tokens < 1, and tokens never goes below 0, so the
+    // deficit is in (0, 1] and the ceiling of a positive number is already at
+    // least 1. No floor is needed, and adding one would be code no test could
+    // ever exercise.
     const deficit = 1 - this.#tokens;
-    const seconds = Math.ceil(deficit / this.#refillPerSecond);
-    return { allowed: false, retryAfterSeconds: Math.max(1, seconds) };
+    return { allowed: false, retryAfterSeconds: Math.ceil(deficit / this.#refillPerSecond) };
   }
 }
 
