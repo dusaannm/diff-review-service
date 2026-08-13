@@ -148,8 +148,8 @@ ever became multi-tenant.
 ---
 
 ## Parser and rules
-*(recorded in full when implemented in M2/M3; the interpretations below were
-agreed during planning)*
+*(P1–P4 and R1–R6 were agreed during planning; P5–P9 were settled while
+implementing M2)*
 
 - **P1** A file section starts at a `diff --git ` line, or at a `--- ` line when
   not inside a hunk. Bytes before the first section attach to the first chunk.
@@ -176,6 +176,44 @@ agreed during planning)*
   binding). The contract says "empty catch block", not "empty `catch (e)`".
 - **R6** MOCK-008 matches `TODO`/`FIXME` as plain substrings, no word boundary,
   as literally specified. `TODOS` therefore matches.
+
+### P5. Hunks are bounded by their declared line counts [proposed]
+This is the parser's central defence, and the reason diff content cannot drive
+control flow. The next file's `--- a/next.ts` header begins with `-` and its
+`+++ b/next.ts` header with `+`, so a parser that ended a hunk on "the next
+line that looks like a header" could either swallow a real header as content or
+— far worse — treat *added content* as a header and open a new file section
+from data the client controls. Consuming exactly `oldCount`/`newCount` lines
+makes that structurally impossible. A hunk that runs out of input, or hits a
+line with no valid marker, ends early rather than consuming further.
+Pinned by `tests/unit/diffParser.test.ts` → "treats header-shaped and
+injection-shaped added lines as inert text".
+
+### P6. `@@ -a +c @@` without counts means a count of 1 [proposed]
+Standard unified-diff shorthand. Trailing text after the closing `@@` (git's
+section heading, e.g. `@@ -20,2 +21,3 @@ export function trailing()`) is ignored:
+the header is matched by prefix, not anchored at the end.
+
+### P7. A bare empty line inside a hunk counts as an empty context line [proposed]
+Git writes a single space for an empty context line, but producers that strip
+trailing whitespace emit a zero-length line instead. Treating it as context
+keeps line numbering correct for such diffs. A truly empty final element
+produced by the diff's own trailing newline is dropped before parsing and is
+never a line.
+
+### P8. Sections tile `[0, inputBytes)` exactly [proposed]
+The first section's `byteStart` is forced to 0 so that a `git format-patch`
+preamble (`From …`, `Subject: …`, commit message) belongs to the first chunk
+rather than to no chunk at all. Every byte of the payload is therefore inside
+exactly one section, which is what makes `usage.chunks` a true partition of
+`usage.inputBytes`. Pinned by the tiling invariant test, which runs against
+every valid fixture.
+
+### P9. A trailing `\r` is stripped from header paths but never from line text [proposed]
+In `+++ b/x.ts\r`, the carriage return is a line-ending artifact of the diff,
+not part of the filename. In `+const x = 1;\r`, it is part of the file's own
+content and P4 requires it be preserved. The two cases are handled separately
+and deliberately.
 
 ---
 

@@ -1,0 +1,10 @@
+diff --git a/src/ws with space.ts b/src/ws with space.ts
+index bbbbbbb..ccccccc 100644
+--- a/src/ws with space.ts
++++ b/src/ws with space.ts
+@@ -1,1 +1,5 @@
+ function f() {
++    const indented = 1;
++	const tabbed = 2;
++
++  trailing spaces here

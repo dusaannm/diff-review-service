@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { testConfig } from '../../src/config.ts';
 import { FakeClock } from '../../src/util/clock.ts';
+import { MINIMAL_DIFF } from '../helpers/diffs.ts';
 
 const AUTHORIZED = { authorization: 'Bearer test-token' };
 const JSON_HEADERS = { ...AUTHORIZED, 'content-type': 'application/json' };
@@ -100,9 +101,7 @@ describe('POST /v1/reviews check order', () => {
     }
   });
 
-  // UNSKIP IN M2. The diff parser is what turns "a non-empty string" into "a
-  // parseable unified diff"; until it exists, POST accepts any non-empty diff.
-  it.skip('422s a non-empty string that is not a unified diff', async () => {
+  it('422s a non-empty string that is not a unified diff', async () => {
     const app = buildApp({ config: testConfig() });
 
     const notDiffs = [
@@ -132,7 +131,7 @@ describe('POST /v1/reviews check order', () => {
 
     // Far more than the burst capacity, all unauthenticated.
     for (let i = 0; i < 40; i += 1) {
-      const res = await app.inject({ method: 'POST', url: '/v1/reviews', payload: { diff: 'x' } });
+      const res = await app.inject({ method: 'POST', url: '/v1/reviews', payload: { diff: MINIMAL_DIFF } });
       expect(res.statusCode).toBe(401);
     }
 
@@ -141,7 +140,7 @@ describe('POST /v1/reviews check order', () => {
       method: 'POST',
       url: '/v1/reviews',
       headers: JSON_HEADERS,
-      payload: { diff: 'x' },
+      payload: { diff: MINIMAL_DIFF },
     });
     expect(authorized.statusCode).toBe(202);
   });
@@ -157,7 +156,7 @@ describe('POST /v1/reviews check order', () => {
         method: 'POST',
         url: '/v1/reviews',
         headers: JSON_HEADERS,
-        payload: { diff: 'x' },
+        payload: { diff: MINIMAL_DIFF },
       });
       expect(res.statusCode, `request ${i}`).toBe(202);
     }

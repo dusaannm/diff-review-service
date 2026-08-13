@@ -1,0 +1,18 @@
+{
+  "valid": true,
+  "sections": [{ "path": "src/pre.ts", "analyzable": true }],
+  "files": [
+    {
+      "path": "src/pre.ts",
+      "hunks": [
+        {
+          "newStart": 1,
+          "lines": [
+            { "kind": "context", "newLine": 1, "text": "const kept = 1;" },
+            { "kind": "added", "newLine": 2, "text": "const added = 2;" }
+          ]
+        }
+      ]
+    }
+  ]
+}

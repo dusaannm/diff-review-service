@@ -3,6 +3,7 @@ import { buildApp } from '../../src/app.ts';
 import { testConfig } from '../../src/config.ts';
 import { FakeClock } from '../../src/util/clock.ts';
 import { TokenBucket } from '../../src/http/rateLimit.ts';
+import { MINIMAL_DIFF } from '../helpers/diffs.ts';
 
 const JSON_HEADERS = { authorization: 'Bearer test-token', 'content-type': 'application/json' };
 
@@ -11,7 +12,7 @@ function post(app: ReturnType<typeof buildApp>) {
     method: 'POST',
     url: '/v1/reviews',
     headers: JSON_HEADERS,
-    payload: { diff: 'x' },
+    payload: { diff: MINIMAL_DIFF },
   });
 }
 
@@ -98,7 +99,7 @@ describe('rate limiting POST /v1/reviews', () => {
         method: 'POST',
         url: '/v1/reviews',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        payload: { diff: 'x' },
+        payload: { diff: MINIMAL_DIFF },
       });
 
     for (let i = 0; i < 30; i += 1) expect((await submit('token-a')).statusCode).toBe(202);

@@ -1,0 +1,16 @@
+diff --git a/src/b.ts b/src/b.ts
+index aaaaaaa..bbbbbbb 100644
+--- a/src/b.ts
++++ b/src/b.ts
+@@ -1,4 +1,4 @@
+ line one
+-old two
++new two
+ line three
+ line four
+@@ -10,3 +10,5 @@ class Widget {
+ ten
++eleven
++twelve
+ foo
+ bar

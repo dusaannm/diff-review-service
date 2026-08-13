@@ -1,0 +1,20 @@
+{
+  "valid": true,
+  "sections": [{ "path": "src/a.ts", "analyzable": true }],
+  "files": [
+    {
+      "path": "src/a.ts",
+      "hunks": [
+        {
+          "newStart": 1,
+          "lines": [
+            { "kind": "context", "newLine": 1, "text": "const a = 1;" },
+            { "kind": "added", "newLine": 2, "text": "const b = 2;" },
+            { "kind": "context", "newLine": 3, "text": "const c = 3;" },
+            { "kind": "context", "newLine": 4, "text": "const d = 4;" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -59,6 +59,26 @@ contract describes a result cache, not a work queue deduplicator.
 
 ---
 
+### AI-R7. A first-run-green parser test suite — self-caught as insufficient (M2)
+All 71 fixture assertions passed on the parser's first run. Rather than take
+that as success, I ran a manual mutation pass: nine deliberate defects injected
+into `parse.ts` one at a time, checking each was caught.
+
+Eight were killed. **One survived**: removing the rule that forces the first
+section's `byteStart` to 0 changed nothing, because no fixture had a preamble
+before its first file section — so "sections tile the whole input" was never
+actually exercised. Added `format-patch-preamble.diff`, after which the mutant
+is killed. That decision (P8) directly determines `usage.chunks` in M6, so the
+gap would have surfaced there as a wrong chunk count rather than as a parser
+bug.
+
+Mutants killed: removed lines advancing the counter; added lines not advancing
+it; context lines not advancing it; unbounded hunks; `newStart` ignored;
+`/dev/null` treated as analyzable; `\r` stripped from line text; the
+no-newline marker counted as a line; sections not tiling from 0 (after the fix).
+
+---
+
 ## Risks flagged
 
 ### AI-F1. MOCK-003 case-insensitive keywords will produce false positives

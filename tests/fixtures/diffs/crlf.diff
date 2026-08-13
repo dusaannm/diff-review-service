@@ -1,0 +1,7 @@
+diff --git a/src/crlf.ts b/src/crlf.ts
+index fff1111..fff2222 100644
+--- a/src/crlf.ts
++++ b/src/crlf.ts
+@@ -1,1 +1,2 @@
+ const kept = 1;
++const added = 2;

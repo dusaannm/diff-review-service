@@ -1,0 +1,30 @@
+{
+  "valid": true,
+  "sections": [{ "path": "src/b.ts", "analyzable": true }],
+  "files": [
+    {
+      "path": "src/b.ts",
+      "hunks": [
+        {
+          "newStart": 1,
+          "lines": [
+            { "kind": "context", "newLine": 1, "text": "line one" },
+            { "kind": "added", "newLine": 2, "text": "new two" },
+            { "kind": "context", "newLine": 3, "text": "line three" },
+            { "kind": "context", "newLine": 4, "text": "line four" }
+          ]
+        },
+        {
+          "newStart": 10,
+          "lines": [
+            { "kind": "context", "newLine": 10, "text": "ten" },
+            { "kind": "added", "newLine": 11, "text": "eleven" },
+            { "kind": "added", "newLine": 12, "text": "twelve" },
+            { "kind": "context", "newLine": 13, "text": "foo" },
+            { "kind": "context", "newLine": 14, "text": "bar" }
+          ]
+        }
+      ]
+    }
+  ]
+}

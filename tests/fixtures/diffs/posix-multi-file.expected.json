@@ -1,0 +1,34 @@
+{
+  "valid": true,
+  "sections": [
+    { "path": "src/x.ts", "analyzable": true },
+    { "path": "src/z.ts", "analyzable": true }
+  ],
+  "files": [
+    {
+      "path": "src/x.ts",
+      "hunks": [
+        {
+          "newStart": 1,
+          "lines": [
+            { "kind": "context", "newLine": 1, "text": "alpha" },
+            { "kind": "added", "newLine": 2, "text": "beta" },
+            { "kind": "context", "newLine": 3, "text": "gamma" }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/z.ts",
+      "hunks": [
+        {
+          "newStart": 5,
+          "lines": [
+            { "kind": "context", "newLine": 5, "text": "delta" },
+            { "kind": "added", "newLine": 6, "text": "epsilon" }
+          ]
+        }
+      ]
+    }
+  ]
+}

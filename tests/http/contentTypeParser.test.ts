@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { testConfig } from '../../src/config.ts';
+import { MINIMAL_DIFF } from '../helpers/diffs.ts';
 
 const AUTHORIZED = { authorization: 'Bearer test-token' };
 const MAX_PAYLOAD_BYTES = 1_048_576;
@@ -46,7 +47,7 @@ describe('catch-all content-type parser', () => {
       method: 'POST',
       url: '/v1/reviews',
       headers: AUTHORIZED,
-      payload: '{"diff":"--- a/x\\n+++ b/x\\n"}',
+      payload: JSON.stringify({ diff: MINIMAL_DIFF }),
     });
 
     expect(res.statusCode).toBe(202);

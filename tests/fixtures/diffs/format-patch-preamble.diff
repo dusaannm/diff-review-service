@@ -1,0 +1,15 @@
+From 1234567890abcdef1234567890abcdef12345678 Mon Sep 17 00:00:00 2001
+From: Someone <someone@example.com>
+Date: Mon, 1 Jan 2024 10:00:00 +0100
+Subject: [PATCH] add a constant
+
+The commit message is not part of any file section, but its bytes are
+still part of the payload and must be accounted for.
+
+diff --git a/src/pre.ts b/src/pre.ts
+index 1111111..2222222 100644
+--- a/src/pre.ts
++++ b/src/pre.ts
+@@ -1,1 +1,2 @@
+ const kept = 1;
++const added = 2;

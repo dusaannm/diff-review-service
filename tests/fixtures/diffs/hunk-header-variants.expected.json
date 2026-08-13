@@ -1,0 +1,26 @@
+{
+  "valid": true,
+  "sections": [{ "path": "src/variants.ts", "analyzable": true }],
+  "files": [
+    {
+      "path": "src/variants.ts",
+      "hunks": [
+        {
+          "newStart": 1,
+          "lines": [
+            { "kind": "context", "newLine": 1, "text": "solo" },
+            { "kind": "added", "newLine": 2, "text": "added after solo" }
+          ]
+        },
+        {
+          "newStart": 21,
+          "lines": [
+            { "kind": "context", "newLine": 21, "text": "twenty" },
+            { "kind": "added", "newLine": 22, "text": "twenty one" },
+            { "kind": "context", "newLine": 23, "text": "twenty two" }
+          ]
+        }
+      ]
+    }
+  ]
+}

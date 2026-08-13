@@ -1,0 +1,22 @@
+{
+  "valid": true,
+  "sections": [
+    { "path": null, "analyzable": false },
+    { "path": null, "analyzable": false },
+    { "path": "src/real.ts", "analyzable": true }
+  ],
+  "files": [
+    {
+      "path": "src/real.ts",
+      "hunks": [
+        {
+          "newStart": 1,
+          "lines": [
+            { "kind": "context", "newLine": 1, "text": "const kept = 1;" },
+            { "kind": "added", "newLine": 2, "text": "const added = 2;" }
+          ]
+        }
+      ]
+    }
+  ]
+}

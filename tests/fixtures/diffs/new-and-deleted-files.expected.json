@@ -1,0 +1,21 @@
+{
+  "valid": true,
+  "sections": [
+    { "path": "src/created.ts", "analyzable": true },
+    { "path": null, "analyzable": false }
+  ],
+  "files": [
+    {
+      "path": "src/created.ts",
+      "hunks": [
+        {
+          "newStart": 1,
+          "lines": [
+            { "kind": "added", "newLine": 1, "text": "export const created = true;" },
+            { "kind": "added", "newLine": 2, "text": "export default created;" }
+          ]
+        }
+      ]
+    }
+  ]
+}

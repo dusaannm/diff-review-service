@@ -1,0 +1,18 @@
+{
+  "valid": true,
+  "sections": [{ "path": "src/eof.ts", "analyzable": true }],
+  "files": [
+    {
+      "path": "src/eof.ts",
+      "hunks": [
+        {
+          "newStart": 1,
+          "lines": [
+            { "kind": "context", "newLine": 1, "text": "const keep = 1;" },
+            { "kind": "added", "newLine": 2, "text": "const after = 2;" }
+          ]
+        }
+      ]
+    }
+  ]
+}

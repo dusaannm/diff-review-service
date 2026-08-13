@@ -1,0 +1,21 @@
+{
+  "valid": true,
+  "sections": [{ "path": "src/ws with space.ts", "analyzable": true }],
+  "files": [
+    {
+      "path": "src/ws with space.ts",
+      "hunks": [
+        {
+          "newStart": 1,
+          "lines": [
+            { "kind": "context", "newLine": 1, "text": "function f() {" },
+            { "kind": "added", "newLine": 2, "text": "    const indented = 1;" },
+            { "kind": "added", "newLine": 3, "text": "\tconst tabbed = 2;" },
+            { "kind": "added", "newLine": 4, "text": "" },
+            { "kind": "added", "newLine": 5, "text": "  trailing spaces here" }
+          ]
+        }
+      ]
+    }
+  ]
+}

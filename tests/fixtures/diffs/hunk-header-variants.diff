@@ -1,0 +1,11 @@
+diff --git a/src/variants.ts b/src/variants.ts
+index ddddddd..eeeeeee 100644
+--- a/src/variants.ts
++++ b/src/variants.ts
+@@ -1 +1,2 @@
+ solo
++added after solo
+@@ -20,2 +21,3 @@ export function trailing(): void {
+ twenty
++twenty one
+ twenty two

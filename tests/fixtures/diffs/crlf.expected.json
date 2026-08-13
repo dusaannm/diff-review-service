@@ -1,0 +1,18 @@
+{
+  "valid": true,
+  "sections": [{ "path": "src/crlf.ts", "analyzable": true }],
+  "files": [
+    {
+      "path": "src/crlf.ts",
+      "hunks": [
+        {
+          "newStart": 1,
+          "lines": [
+            { "kind": "context", "newLine": 1, "text": "const kept = 1;\r" },
+            { "kind": "added", "newLine": 2, "text": "const added = 2;\r" }
+          ]
+        }
+      ]
+    }
+  ]
+}

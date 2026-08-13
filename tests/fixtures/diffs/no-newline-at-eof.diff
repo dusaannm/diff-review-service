@@ -1,0 +1,10 @@
+diff --git a/src/eof.ts b/src/eof.ts
+index 9999999..aaaaaaa 100644
+--- a/src/eof.ts
++++ b/src/eof.ts
+@@ -1,2 +1,2 @@
+ const keep = 1;
+-const before = 2;
+\ No newline at end of file
++const after = 2;
+\ No newline at end of file

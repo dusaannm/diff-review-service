@@ -1,0 +1,4 @@
+diff --git a/src/n.ts b/src/n.ts
+index 1234567..89abcde 100644
+--- a/src/n.ts
++++ b/src/n.ts
