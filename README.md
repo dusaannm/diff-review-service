@@ -93,13 +93,18 @@ each job owns an **append-only event log**; the SSE handler snapshots it and
 subscribes in one synchronous block, so replay, cache hits and late subscribers
 all reduce to reading one array from index 0.
 
+## Live deployment
+
+`https://xsolla-diff-review-aged-wind-7660.fly.dev` — one machine in `fra`.
+(`xsolla-diff-review` was taken, hence the generated suffix.)
+
 ## Deploying
 
 ```bash
-fly launch --no-deploy --copy-config      # or: fly apps create xsolla-diff-review
+fly launch --no-deploy --copy-config --name <app> --region fra --ha=false
 fly secrets set AUTH_TOKEN="$(openssl rand -hex 32)"
 fly secrets set LLM_API_KEY=sk-ant-...    # optional; omit to run mock-only
-fly deploy
+fly deploy --ha=false
 ```
 
 Secrets are never in `fly.toml` and never committed. The app pins

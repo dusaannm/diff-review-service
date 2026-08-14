@@ -4,15 +4,17 @@
 # `fly secrets set`, which stores them encrypted and injects them into the
 # machine's environment at boot. Anything in [env] below is public — it is
 # committed to the repository.
+#
+# See https://fly.io/docs/reference/configuration/
 
-app = "xsolla-diff-review"
-primary_region = "fra"
+app = 'xsolla-diff-review-aged-wind-7660'
+primary_region = 'fra'
 
 [build]
 
 [env]
-  PORT = "8080"
-  HOST = "0.0.0.0"
+  HOST = '0.0.0.0'
+  PORT = '8080'
 
 [http_service]
   internal_port = 8080
@@ -20,27 +22,30 @@ primary_region = "fra"
 
   # A cold start would blow the contract's 30s budget for a <=64 KiB diff on
   # the first request after an idle period, so the machine never stops.
-  auto_stop_machines = "off"
+  auto_stop_machines = 'off'
   auto_start_machines = true
   min_machines_running = 1
 
   # In-memory job store, rate-limit bucket and idempotency store are all
   # per-process. A second machine would serve a jobId the first one owns and
-  # answer 404, and would double the effective rate limit.
+  # answer 404, and would double the effective rate limit. Deployed with
+  # --ha=false for the same reason.
   [http_service.concurrency]
-    type = "requests"
+    type = 'requests'
     hard_limit = 200
     soft_limit = 150
 
   [[http_service.checks]]
-    grace_period = "5s"
-    interval = "15s"
-    method = "GET"
-    path = "/health"
-    protocol = "http"
-    timeout = "3s"
+    interval = '15s'
+    timeout = '3s'
+    grace_period = '5s'
+    method = 'GET'
+    path = '/health'
+    protocol = 'http'
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "512mb"
+  size = 'shared-cpu-1x'
+  memory = '512mb'
+  cpu_kind = 'shared'
   cpus = 1
+  memory_mb = 512

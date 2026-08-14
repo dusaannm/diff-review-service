@@ -1,5 +1,7 @@
 # Submission
 
+**Live:** https://xsolla-diff-review-aged-wind-7660.fly.dev (one machine, `fra`)
+
 ## Architecture
 
 An HTTP layer, a pure analysis core, and a job layer between them.
@@ -136,6 +138,35 @@ This means prose of the form `"please select an option " + name` is reported as
 SQL string concatenation. Accepted because lowercase SQL is far more common in
 real code than that sentence, but it is a genuine false-positive class, and it
 is pinned by a test that names it as one.
+
+## Deployment verification
+
+The conformance harness was run against three targets and the results compared
+pairwise: the Node 26 host, the Node 22 container, and the Fly deployment.
+**All three are identical — 38 passed, 0 failed, 1 inconclusive** (the
+full-burst rate-limit case, which the preceding burst case necessarily drains).
+
+That closes the one environment risk flagged in the first milestone. Development
+happened on Node 26 and the container runs Node 22.23.2; a `--compare` of the
+two runs reports no differing case. The container-versus-Fly comparison is the
+one that would expose a deployment problem, and the cases most able to reveal
+one all held through Fly's proxy over TLS: `replay is byte-identical across
+repeated reads` and `connecting at submit yields the same bytes as replaying
+later` both passed, so nothing between the process and the client is buffering
+or re-framing the event stream, and the `text/event-stream` plus
+`x-accel-buffering: no` headers survive intact.
+
+`/spec` was cross-checked against the contract's literals on the deployment
+itself, because configuration there comes from `fly secrets` and `[env]` rather
+than a shell — an env-var typo would make `/spec` honestly report a wrong limit.
+All six values match.
+
+Both provider paths were exercised against the live service. The `llm` provider
+returns validated findings from the real API. Removing `LLM_API_KEY` with
+`fly secrets unset` and resubmitting produces a `failed` job reading
+`LLM_API_KEY is not configured on this deployment.` while `/health` keeps
+serving and the `mock` provider is unaffected; its event stream terminates with
+`status(failed)` and no `done` event. Restoring the secret restores the path.
 
 ## Known limitations
 
