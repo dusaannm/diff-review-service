@@ -3,4 +3,15 @@ dist/
 coverage/
 *.log
 .env
+.env.*
 .DS_Store
+
+# Conformance run output (`npm run conformance -- --json <path>`).
+# Local artifacts of a particular run against a particular deployment — they
+# carry a base URL and timings, and are meant to be diffed with --compare,
+# not committed.
+local.json
+container.json
+deployed.json
+conformance-*.json
+*.report.json
